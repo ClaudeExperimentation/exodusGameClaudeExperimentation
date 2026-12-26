@@ -1,6 +1,7 @@
 // Loading, the one button, and the loop.
 import { Game, load } from "./game.js";
 import { Hero } from "./render/heroes.js";
+import { loadKit } from "./render/kit.js";
 import { Stage } from "./render/stage.js";
 import { decodeWeights } from "./sim/net.js";
 import { Hud } from "./ui/hud.js";
@@ -21,7 +22,7 @@ function frame(now) { requestAnimationFrame(frame); const dt = Math.max(0.001, M
 let angle = 0.5; function drift(dt) { angle += dt * 0.05; game.drift(Math.min(dt, 0.05), angle); }
 
 try {
-  const [hero, bot] = await Promise.all([Hero.load(new URL("../assets/", import.meta.url).href), fetch(new URL("models/bot.json", import.meta.url)).then((r) => r.json()), document.fonts.load("700 16px Rajdhani")]); const save = load(); game = new Game({ stage, input, sound, hud, hero, weights: decodeWeights(bot.weights), save: save || { seed: (crypto.getRandomValues(new Uint32Array(1))[0] >>> 1) + 1 } }); window.exodus = game; $("go").textContent = save?.ruins ? "Continue" : "Play"; tally(); body.className = "title"; last = performance.now(); requestAnimationFrame(frame);
+  const [, bot] = await Promise.all([loadKit(), fetch(new URL("models/bot.json", import.meta.url)).then((r) => r.json()), document.fonts.load("700 16px Rajdhani"), document.fonts.load("700 16px Orbitron")]), hero = new Hero(); const save = load(); game = new Game({ stage, input, sound, hud, hero, weights: decodeWeights(bot.weights), save: save || { seed: (crypto.getRandomValues(new Uint32Array(1))[0] >>> 1) + 1 } }); window.exodus = game; $("go").textContent = save?.ruins ? "Continue" : "Play"; tally(); body.className = "title"; last = performance.now(); requestAnimationFrame(frame);
   // The physics engine is large, so it loads while you look at the title.
   import("../vendor/rapier/rapier.js").then(async ({ default: R }) => { await R.init(); game.engine(R); }).catch((e) => console.warn("No physics:", e));
 } catch (e) { console.error(e); $("go").textContent = "Could not start"; $("tally").textContent = /webgl/i.test(e.message) ? "This browser needs WebGL 2." : "Reload the page to try again."; }

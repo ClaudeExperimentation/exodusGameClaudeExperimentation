@@ -93,6 +93,6 @@ node training/balance.mjs
 
 ## Credits
 
-The astronaut is from Quaternius's Ultimate Space Kit (CC0). Models in the original game are from Quaternius's kits and RobotExpressive by Tomás Laulhé, modified by Don McCurdy (CC0). Sources are listed in [citations](citations) and [static/assets/exemptions](static/assets/exemptions).
+The yellow robot, the machines and the station parts are the original game's own models. The ship, rifle, tanks and antennas are from other Quaternius kits, and the ground surfaces are photographs from Poly Haven. All are CC0, and [static/exodus/assets/CREDITS.md](static/exodus/assets/CREDITS.md) lists them. Models in the original game are from Quaternius's kits and RobotExpressive by Tomás Laulhé, modified by Don McCurdy (CC0). Sources are listed in [citations](citations) and [static/assets/exemptions](static/assets/exemptions).
 
 three.js is included under the MIT licence, and the Rapier physics engine under the Apache 2.0 licence. The Orbitron and Rajdhani typefaces are under the SIL Open Font License. The planets, plants, aliens, ruins, bots, ship, music and sound effects are made by code in this repository.

@@ -5,7 +5,7 @@ import { RNG } from "./rng.js";
 export const FRAMES = { // health, speed, size
   scamp:  { hp: 42, speed: 7.6, size: 0.75 }, trooper: { hp: 72, speed: 5.6, size: 1 }, brute: { hp: 160, speed: 3.9, size: 1.5 }, floater: { hp: 54, speed: 6.2, size: 0.95 }, crawler: { hp: 100, speed: 6, size: 1.2 }
 };
-export const LEGS = { scamp: ["biped", "wheel"], trooper: ["biped", "spider", "wheel"], brute: ["biped", "treads"], floater: ["hover"], crawler: ["spider"] };
+export const LEGS = { scamp: ["android", "spider"], trooper: ["android", "biped", "spider"], brute: ["biped", "android"], floater: ["hover"], crawler: ["spider"] };
 // wind: warning before a shot. rest: pause after. range: where it likes to be.
 export const WEAPONS = {
   bolt:    { wind: 0.36, rest: 0.6, range: 17, speed: 38, dmg: 11, shots: 1 },
