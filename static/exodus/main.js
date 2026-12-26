@@ -146,7 +146,7 @@ function title() {
 function newGame(overwrite) {
   let pick = "standard";
   show(`<div class="sheet"><div class="panel"><h2>New descent</h2>${overwrite ? "<p>This replaces your saved campaign.</p>" : ""}<div class="options">${Object.entries(DIFFICULTY).map(([k, d]) => `<button data-d="${k}" aria-pressed="${k === pick}"><b>${d.name}</b><small>${d.text}</small></button>`).join("")}</div>
-    ${settings.asked ? "" : `<label class="set"><span>Teach the Chorus</span><input type="checkbox" id="share"><small>The last guardian learns from everyone who plays. If you tick this, your browser sends small, clipped and noised changes to its network after each fight. Your inputs are never sent. You can change this later.</small></label>`}
+    ${settings.asked || !fed.live ? "" : `<label class="set"><span>Teach the Chorus</span><input type="checkbox" id="share"><small>The last guardian learns from everyone who plays. If you tick this, your browser sends small, clipped and noised changes to its network after each fight. Your inputs are never sent. You can change this later.</small></label>`}
     <div class="row"><button class="main" id="go">Wake up</button><button data-back>Back</button></div></div></div>`);
   on({ "[data-d]": (e) => { pick = e.dataset.d; screen.querySelectorAll("[data-d]").forEach((b) => b.setAttribute("aria-pressed", b === e)); }, "[data-back]": title,
     "#go": async () => { const c = $("#share"); if (c) { settings.share = c.checked; settings.asked = true; saveSettings(); } campaign = new Campaign(newCampaign(crypto.getRandomValues(new Uint32Array(1))[0] || 1, pick)); chatLog = []; telemetry = blankTelemetry(); store.set("telemetry", telemetry); save(); await storyNode(0); } });
@@ -169,7 +169,7 @@ async function settingsScreen(back) {
     <label class="set"><span>Touch controls</span><input type="checkbox" id="touchOn" ${settings.touch ? "checked" : ""}></label>
     ${range("master", "Volume")}${range("music", "Music")}${range("sfx", "Effects")}
     <label class="set"><span>Vesper's voice</span><select id="voice"><option>Checking…</option></select><small id="voiceNote"></small></label>
-    <label class="set"><span>Teach the Chorus</span><input type="checkbox" id="share" ${settings.share ? "checked" : ""}><small>Sends clipped, noised weight changes after fights, never your inputs. ${fed.live ? `Shared model round ${fed.round}, built from ${fed.players} updates.` : "No server is connected, so nothing is sent."}</small></label>
+    <label class="set"><span>Teach the Chorus</span><input type="checkbox" id="share" ${settings.share && fed.live ? "checked" : ""} ${fed.live ? "" : "disabled"}><small>Sends clipped, noised weight changes after fights, never your inputs. ${fed.live ? `Shared model round ${fed.round}, built from ${fed.players} updates.` : "This copy of the game has no shared server, so nothing is sent. The Echo still learns from you, on this device."}</small></label>
     <h3 style="font-size:1rem">Keys</h3><div class="keys">${Object.keys(DEFAULT_KEYS).map((k) => `<div>${KEY_LABELS[k]}<button data-key="${k}">${keyName(input.keys[k])}</button></div>`).join("")}</div>
     <div class="row"><button class="main" data-back>Done</button><button id="keysReset">Reset keys</button><button id="forget">Make the Echo and Overseer forget me</button></div></div></div>`);
   $("#q").onchange = (e) => { settings.quality = e.target.value; stage.scaleDown = 1; stage.setQuality(settings.quality); saveSettings(); };
