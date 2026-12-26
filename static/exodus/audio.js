@@ -1,20 +1,21 @@
-// All sound is synthesised, so the game ships no audio files.
-let ctx = null, master, music, sfx, reverb, noiseBuffer;
-export const volume = { master: 0.8, music: 0.55, sfx: 0.9 };
+// Music and effects are synthesised. The voices are recordings, played by voice.js.
+let ctx = null, master, music, sfx, speech, reverb, noiseBuffer;
+export const volume = { master: 0.8, music: 0.45, sfx: 0.9, voice: 1 };
+export const audio = { get ctx() { return ctx; }, get speech() { return speech; } };
 
 export function startAudio() {
   if (ctx) { ctx.resume(); return; }
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
   ctx = new AC(); master = ctx.createGain();
   const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 5; master.connect(comp).connect(ctx.destination);
-  music = ctx.createGain(); sfx = ctx.createGain(); music.connect(master); sfx.connect(master);
+  music = ctx.createGain(); sfx = ctx.createGain(); speech = ctx.createGain(); speech.connect(master); music.connect(master); sfx.connect(master);
   noiseBuffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const d = noiseBuffer.getChannelData(0); for (let k = 0; k < d.length; k++) d[k] = Math.random() * 2 - 1;
   // Room response made of exponentially decaying noise.
   const ir = ctx.createBuffer(2, ctx.sampleRate * 2.8, ctx.sampleRate);
   for (let c = 0; c < 2; c++) { const a = ir.getChannelData(c); for (let k = 0; k < a.length; k++) a[k] = (Math.random() * 2 - 1) * Math.pow(1 - k / a.length, 3.2); }
   reverb = ctx.createConvolver(); reverb.buffer = ir; const wet = ctx.createGain(); wet.gain.value = 0.22; reverb.connect(wet).connect(master); applyVolume(); score.start();
 }
-export function applyVolume() { if (!ctx) return; master.gain.value = volume.master; music.gain.value = volume.music * 0.5; sfx.gain.value = volume.sfx; }
+export function applyVolume() { if (!ctx) return; master.gain.value = volume.master; music.gain.value = volume.music * 0.5; sfx.gain.value = volume.sfx; speech.gain.value = volume.voice * 1.25; }
 
 function tone({ type = "sine", f = 220, to = f, t = 0.2, g = 0.3, at = 0, pan = 0, wet = 0.3, attack = 0.002, out = sfx }) {
   const n = ctx.currentTime + at, o = ctx.createOscillator(), a = ctx.createGain(), p = ctx.createStereoPanner(); o.type = type;
@@ -32,8 +33,12 @@ export const ui = {
   deny() { if (ctx) tone({ f: 190, to: 120, t: 0.18, g: 0.14, type: "square", wet: 0.1 }); },
   good() { if (ctx) [523, 659, 784].forEach((f, k) => tone({ f, t: 0.35, g: 0.09, at: k * 0.07, type: "triangle", wet: 0.6 })); },
   jump() { if (ctx) { noise({ f: 200, to: 3000, t: 0.9, g: 0.12, wet: 1 }); tone({ f: 60, to: 240, t: 1, g: 0.2, wet: 1 }); } },
-  // A little pitched blip per few letters, tuned to each speaker.
-  voice(id) { if (!ctx) return; const base = { vesper: 620, exile: 250, scout: 190, sentinel: 330, overseer: 410, arbiter: 130, revenant: 160, echo: 260, chorus: 520, marrow: 300 }[id]; if (base) { const n = id === "chorus" ? 3 : 1; for (let k = 0; k < n; k++) tone({ type: id === "vesper" || id === "chorus" ? "sine" : "triangle", f: base * (0.92 + Math.random() * 0.2) * (1 + k * 0.5), t: 0.055, g: 0.05 / n, wet: 0.5 }); } }
+  // Out in the world.
+  step(kind) { if (ctx) noise(kind === "plate" ? { f: 420, to: 150, t: 0.09, g: 0.1, q: 2, wet: 0.35 } : { f: 900, to: 300, t: 0.08, g: 0.06, q: 0.7, wet: 0.1 }); },
+  wrench() { if (ctx) { noise({ f: 2600 + Math.random() * 1500, to: 900, t: 0.07, g: 0.09, q: 5 }); tone({ type: "square", f: 90 + Math.random() * 60, to: 60, t: 0.06, g: 0.05 }); } },
+  tear() { if (ctx) { noise({ f: 3200, to: 240, t: 0.34, g: 0.3, q: 0.8, wet: 0.5 }); tone({ type: "triangle", f: 210, to: 55, t: 0.3, g: 0.25 }); tone({ f: 980, to: 1480, t: 0.22, g: 0.07, at: 0.18, type: "triangle", wet: 0.6 }); } },
+  door() { if (ctx) { noise({ f: 300, to: 900, t: 0.4, g: 0.12, q: 1.4, wet: 0.5 }); tone({ f: 95, to: 60, t: 0.35, g: 0.12 }); } },
+  veil() { if (ctx) [392, 523, 698, 880].forEach((f, k) => tone({ f, to: f * 1.02, t: 1.1, g: 0.06, at: k * 0.05, wet: 1.3 })); }
 };
 export function fightSound(e, w) {
   if (!ctx) return; const f = e.who !== undefined ? w.f[e.who] : null, pan = Math.max(-0.7, Math.min(0.7, (e.x ?? f?.x ?? 0) / 9));

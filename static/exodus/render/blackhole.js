@@ -9,7 +9,7 @@ import * as THREE from "three";
 const fragment = /* glsl */`
 precision highp float;
 varying vec2 vUv;
-uniform vec3 eye; uniform mat3 basis; uniform float aspect, fov, time, exposure; uniform int steps;
+uniform vec3 eye; uniform mat3 basis; uniform float aspect, fov, time, exposure, pano; uniform int steps;
 const float INNER = 2.6, OUTER = 11.0;
 float hash(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
 float noise(vec3 p) {
@@ -61,7 +61,10 @@ vec4 disc(vec3 p, vec3 dir) {
 }
 void main() {
   vec2 uv = (vUv * 2. - 1.) * vec2(aspect, 1.) * tan(fov * .5);
-  vec3 d = normalize(basis * vec3(uv, -1.)), p = eye, v = d, col = vec3(0.);
+  vec3 look = vec3(uv, -1.);
+  // For the dome over the Drift, the picture is laid out by compass and height.
+  if (pano > .5) { float az = (vUv.x - .5) * 6.2831853, el = vUv.y * 1.8207963 - .25; look = vec3(sin(az) * cos(el), sin(el), -cos(az) * cos(el)); }
+  vec3 d = normalize(basis * look), p = eye, v = d, col = vec3(0.);
   float alpha = 1., h2 = dot(cross(p, v), cross(p, v)); bool swallowed = false;
   float far = length(eye) + 14.;
   for (int k = 0; k < 220; k++) {
@@ -90,7 +93,7 @@ export class BlackHole {
     this.material = new THREE.ShaderMaterial({
       uniforms: {
         eye: { value: new THREE.Vector3(0, 3, 24) }, basis: { value: new THREE.Matrix3() }, aspect: { value: 2 },
-        fov: { value: 0.9 }, time: { value: 0 }, exposure: { value: 1 }, steps: { value: steps }
+        fov: { value: 0.9 }, time: { value: 0 }, exposure: { value: 1 }, pano: { value: 0 }, steps: { value: steps }
       },
       vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 1., 1.); }",
       fragmentShader: fragment, depthWrite: false, depthTest: false

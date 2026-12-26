@@ -5,15 +5,19 @@ import { readFileSync, existsSync } from "node:fs";
 import { IN, MOVES } from "../static/exodus/sim/data.js";
 import { makeWorld, step, cloneWorld, health, maxHealth } from "../static/exodus/sim/world.js";
 import { RNG } from "../static/exodus/sim/rng.js";
-import { delaunay, urquhart, shatterBox, polyVolume } from "../static/exodus/sim/geometry.js";
-import { Controller, MarkovPolicy, AdaptivePolicy, NeuralPolicy, RegretPolicy, ChorusPolicy, solveMatrix } from "../static/exodus/ai/policies.js";
+import { shatterBox, polyVolume } from "../static/exodus/sim/geometry.js";
+import { Controller, MarkovPolicy, AdaptivePolicy, NeuralPolicy, RegretPolicy, ChorusPolicy, solveMatrix, withTemper } from "../static/exodus/ai/policies.js";
 import { ACTIONS, A, actionInput, labelWindow } from "../static/exodus/ai/actions.js";
 import { MLP, encodeWeights, decodeWeights, softmax } from "../static/exodus/ai/net.js";
 import { observe, N_OBS } from "../static/exodus/ai/observe.js";
 import { PlayerModel, Recorder, privatise } from "../static/exodus/ai/player_model.js";
-import { Campaign, newCampaign, buildMap, timeRate, orbitRadius } from "../static/exodus/story/campaign.js";
-import { CHAPTERS, ENDINGS, CAST, EVENTS } from "../static/exodus/story/script.js";
+import { Campaign, newCampaign, timeRate, orbitRadius, DIFFICULTY } from "../static/exodus/story/campaign.js";
+import { CHAPTERS, ENDINGS, CAST, EVENTS, LOGS } from "../static/exodus/story/script.js";
 import { MODULES, START_FIT, fitStats, usage } from "../static/exodus/story/modules.js";
+import { Drift, CHUNK, BIOMES } from "../static/exodus/world/drift.js";
+import { building } from "../static/exodus/world/building.js";
+import { makeFoe, makeGuardian, MIND_EASE } from "../static/exodus/story/foes.js";
+import { allLines, lineKey } from "../static/exodus/story/spoken.js";
 import { answer, search, chatContext, systemPrompt } from "../static/exodus/story/vesper.js";
 
 const near = (options) => { const w = makeWorld({}, {}, options); w.f[0].x = -0.8; w.f[1].x = 0.8; w.events = []; return w; };
@@ -115,28 +119,53 @@ test("search enemies think well inside a frame", () => {
   for (const p of [new RegretPolicy(1), new ChorusPolicy(crowd, pilot, 1)]) { const w = near(); p.choose(w, 1); for (let k = 0; k < 20; k++) p.choose(w, 1); const t = performance.now(); for (let k = 0; k < 20; k++) p.choose(w, 1); assert.ok((performance.now() - t) / 20 < 16); }
 });
 
-test("Delaunay circles are empty and the gate graph is connected", () => {
-  const r = new RNG(8), p = Array.from({ length: 40 }, () => ({ x: r.next(), y: r.next() }));
-  for (const t of delaunay(p)) {
-    const [a, b, c] = t.map((k) => p[k]), d = 2 * (a.x * (b.y - c.y) + b.x * (c.y - a.y) + c.x * (a.y - b.y)), q = (v) => v.x ** 2 + v.y ** 2;
-    const ux = (q(a) * (b.y - c.y) + q(b) * (c.y - a.y) + q(c) * (a.y - b.y)) / d, uy = (q(a) * (c.x - b.x) + q(b) * (a.x - c.x) + q(c) * (b.x - a.x)) / d, rad = Math.hypot(a.x - ux, a.y - uy);
-    p.forEach((v, k) => { if (!t.includes(k)) assert.ok(Math.hypot(v.x - ux, v.y - uy) > rad - 1e-7); });
-  }
-  const seen = new Set([0]), e = urquhart(p); for (let k = 0; k < 40; k++) for (const [a, b] of e) if (seen.has(a) || seen.has(b)) { seen.add(a); seen.add(b); } assert.equal(seen.size, 40);
-});
 test("shattered pieces fill the box exactly", () => {
   for (let s = 1; s < 12; s++) { const v = shatterBox([1, 1.4, 0.7], 15, new RNG(s)).reduce((t, c) => t + polyVolume(c.faces, c.seed), 0); assert.ok(Math.abs(v - 0.98) < 1e-6); }
 });
 test("clocks run slower deeper in, and a day at the Exodus is most of three years", () => {
-  const rates = CHAPTERS.map((c) => 1 / timeRate(orbitRadius(c.radius))); for (let k = 1; k < rates.length; k++) assert.ok(rates[k] > rates[k - 1]);
+  const rates = new Drift(3).hulls.map((h) => 1 / timeRate(orbitRadius(new Drift(3).radiusAt(h.z)))); for (let k = 1; k < rates.length; k++) assert.ok(rates[k] > rates[k - 1]);
   const years = rates[6] / 365.25; assert.ok(years > 2.4 && years < 3);
 });
-test("every map can be finished, whatever the seed", () => {
-  for (let seed = 1; seed <= 150; seed++) {
-    const c = new Campaign(newCampaign(seed));
-    for (let k = 0; k < 7; k++) { assert.ok(c.reachable().has(k), `seed ${seed}, chapter ${k}`); c.s.at = k; c.resolveGuardian(k, true); c.finishChapter(k); }
-    assert.ok(buildMap(seed).nodes.filter((n) => n.kind === "market" && n.depth <= 3).length >= 1, `seed ${seed} has no early market`);
+test("the Drift is the same every time you come back to it, and different for each seed", () => {
+  const a = new Drift(5), b = new Drift(5), c = new Drift(6); let same = 0;
+  for (let k = 0; k < 200; k++) { const x = Math.sin(k) * 9000, z = Math.cos(k * 1.7) * 9000; assert.equal(a.height(x, z), b.height(x, z)); same += a.height(x, z) === c.height(x, z); }
+  assert.ok(same < 5); assert.deepEqual(a.props(40, -70), b.props(40, -70)); assert.deepEqual(a.near(4000, -4000, 600), b.near(4000, -4000, 600));
+});
+test("it goes on for ever, without seams or holes", () => {
+  const d = new Drift(9); for (const far of [0, 5e3, 1e5, 2e6]) for (const s of [-1, 1]) {
+    const x = far * s + 13, z = -far * s - 77, h = d.height(x, z); assert.ok(Number.isFinite(h) && Math.abs(h) < 400); assert.ok(Math.abs(d.height(x + 0.05, z) - h) < 0.6); assert.ok(d.near(x, z, 700).length > 20, `nothing to find at ${x}`);
+    const w = d.biomes(x, z); assert.ok(Math.abs(BIOMES.reduce((t, b) => t + (w[b] || 0), 0) - 1) < 1e-6);
+  } assert.equal(CHUNK, 48);
+});
+test("you can wander off and find every kind of place", () => {
+  for (let seed = 1; seed < 9; seed++) { const d = new Drift(seed), kinds = new Set(d.near(0, -60, 900).map((s) => s.kind)); for (const k of ["wreck", "camp", "derelict", "trader", "relay", "gate", "event"]) assert.ok(kinds.has(k), `seed ${seed} has no ${k}`); assert.ok(Math.hypot(d.nearest(0, -60, "trader", 900).x, 60) < 260); }
+});
+test("sites never stand on top of each other", () => {
+  for (let seed = 1; seed < 7; seed++) { const s = new Drift(seed).near(0, -700, 1300); for (let i = 0; i < s.length; i++) for (let j = 0; j < i; j++) assert.ok(Math.hypot(s[i].x - s[j].x, s[i].z - s[j].z) > s[i].r + s[j].r - 6, `${s[i].id} and ${s[j].id}, seed ${seed}`); }
+});
+test("every room in every building can be walked to", () => {
+  for (let seed = 1; seed <= 300; seed++) for (const o of [{ w: 11, h: 13, hall: 7, ruin: 0.05 }, { w: 9 + seed % 4, h: 9 + seed % 3, ruin: 0.2 }]) {
+    const b = building(seed, o), seen = new Set([b.entry]); for (let k = 0; k < b.rooms.length; k++) for (const e of b.edges) if (e.kind !== "wall" && b.rooms[e.a] && b.rooms[e.b] && (seen.has(e.a) || seen.has(e.b))) { seen.add(e.a); seen.add(e.b); }
+    assert.equal(seen.size, b.rooms.length, `seed ${seed}`); assert.ok(b.way && (!o.hall || b.rooms.some((r) => r.kind === "hall")));
   }
+});
+test("the story can be finished from any seed", () => {
+  for (let seed = 1; seed <= 40; seed++) { const c = new Campaign(newCampaign(seed)); for (let k = 0; k < 7; k++) { assert.ok(c.open(k)); if (k < 6) assert.ok(!c.open(k + 1)); assert.ok(c.drift.hulls[k].z < (k ? c.drift.hulls[k - 1].z : 0)); c.resolveGuardian(k, true); c.finishChapter(k); } assert.equal(c.trust, 7); }
+});
+test("enemies are generated, no two alike, and harder further in", () => {
+  const d = DIFFICULTY.standard, seen = new Set(), power = (l) => { let t = 0; for (let k = 0; k < 300; k++) { const s = makeFoe(k * 77 + 5, l, d).stats; t += (s.shield + s.armor + s.hull) * s.damage; } return t; };
+  for (let k = 1; k <= 400; k++) { const f = makeFoe(k, (k % 7), d); assert.ok(MIND_EASE[f.mind]); assert.equal(f.lean.length, 7); for (const m of f.carried) assert.ok(MODULES[m] && !MODULES[m].trophy, m); for (const n of ["shield", "armor", "hull", "damage", "speed"]) assert.ok(f.stats[n] > 0 && f.stats[n] < 400); seen.add(JSON.stringify([f.look, f.stats, f.name])); }
+  assert.equal(seen.size, 400); assert.ok(power(6) > power(3) * 1.2 && power(3) > power(0) * 1.2); assert.deepEqual(makeFoe(7, 2, d), makeFoe(7, 2, d));
+  for (const id of ["scout", "arbiter", "chorus"]) { const a = makeGuardian(id, 1, d), b = makeGuardian(id, 2, d); assert.notDeepEqual(a.stats, b.stats); assert.equal(a.id, id); assert.deepEqual(a, makeGuardian(id, 1, d)); }
+});
+test("a temper changes what a mind likes to do", () => {
+  const heavy = (lean) => { let n = 0; const p = withTemper(new MarkovPolicy(3), lean), row = p.transitionRow; p.transitionRow = (...a) => { const r = row(...a); n += r[2] / r.reduce((x, y) => x + y, 0); return r; }; const w = near(); for (let k = 0; k < 300; k++) p.choose(w, 1); return n; };
+  assert.ok(heavy([1, 1, 3, 1, 1, 1, 1]) > heavy([1, 1, 0.3, 1, 1, 1, 1]) * 1.5);
+});
+test("every written line has a recording", () => {
+  const index = JSON.parse(readFileSync(new URL("../static/exodus/voice/index.json", import.meta.url))), lines = [...allLines().values()]; assert.ok(lines.length > 380);
+  for (const l of lines) { assert.ok(index[lineKey(l.who, l.text)] > 0.2, `${l.who}: ${l.text}`); assert.ok(existsSync(new URL(`../static/exodus/voice/${lineKey(l.who, l.text)}.mp3`, import.meta.url))); }
+  for (const l of LOGS) assert.ok(l.text);
 });
 test("the best ending needs mercy and trust", () => {
   const c = new Campaign(newCampaign(1)); for (let k = 0; k < 4; k++) c.resolveGuardian(k, true);
