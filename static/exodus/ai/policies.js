@@ -303,6 +303,13 @@ export class ChorusPolicy {
   }
 }
 
+// Bends a mind that picks tactics toward its owner's temper. The order is
+// approach, light, heavy, block, retreat, grab, jump.
+export function withTemper(policy, lean) {
+  if (!policy.transitionRow) return policy; const row = policy.transitionRow.bind(policy);
+  policy.transitionRow = (...a) => row(...a).map((v, k) => v * lean[k]); return policy;
+}
+
 // A sandbag for training mode.
 export class DummyPolicy {
   constructor(action = A.idle) { this.action = action; this.insight = { kind: "rule", text: "holding still" }; }

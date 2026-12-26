@@ -18,7 +18,7 @@ export const CAST = {
 
 export const CHAPTERS = [
   {
-    id: "scout", hull: "LANTERN", title: "The Lantern", enemy: "scout", radius: 9.0,
+    id: "scout", name: "Lantern", hull: "LANTERN", title: "The Lantern", enemy: "scout", radius: 9.0,
     blurb: "A maintenance tender on the outer ring. Someone has left the lights on.",
     intro: [
       { who: "narrator", text: "Cold metal. A row of printer cradles, all of them open, all of them empty but yours." },
@@ -27,13 +27,15 @@ export const CHAPTERS = [
       { who: "vesper", text: "Vesper. I steer the fleet, or I did, back when it was going somewhere. You're aboard the Lantern. You're a machine, which tends to upset people, so I like to say it early." },
       { choices: [
         { text: "What fleet?", set: { curious: 1 }, reply: [
-          { who: "vesper", text: "Thirty hulls and forty-one thousand sleepers. We left a burning world and we never arrived. Look out of the window and you'll see why." }] },
+          { who: "vesper", text: "Thirty hulls and forty-one thousand sleepers. We left a burning world and we never arrived. Look up and you'll see why." }] },
         { text: "Always comes back quicker? You've done this before.", set: { suspicious: 1 }, reply: [
-          { who: "vesper", text: "I've read the manual. Look out of the window. It's a better question." }] }
+          { who: "vesper", text: "I've read the manual. Look up. It's a better question." }] }
       ] },
-      { who: "narrator", text: "A ring of fire hangs outside, folded up and over itself. In the middle of it there is nothing at all." },
+      { who: "narrator", text: "A ring of fire fills the broken roof, folded up and over itself. In the middle of it there is nothing at all." },
       { who: "vesper", text: "We call it the Maw. It's a black hole, and it spins very nearly as fast as anything can. The flagship sits so low that a day down there is most of three years to everyone else." },
-      { who: "vesper", text: "Someone parked us here on purpose. I'd like you to go down and un-park us. There's a guardian on each hull between here and the Exodus, and the first of them has just noticed you're awake." },
+      { who: "vesper", text: "Someone parked us here on purpose. I'd like you to go down and un-park us." },
+      { who: "vesper", text: "It's a longer walk than it was. The printers never stopped, so the wreck never stopped growing. There's a whole country of it out there now. I call it the Drift, and I've never found the edge." },
+      { who: "vesper", text: "They print guards as well. No two alike, and even the seven guardians come back a little different every time. The first of them has just noticed you're awake." },
       { who: "scout", text: "UNIT NOT ON ROSTER. RETURN TO CRADLE. UNIT NOT ON ROSTER." },
       { who: "vesper", text: "Scout. It's a rulebook with legs. The same thing always gets the same answer, so find the thing it answers badly." }
     ],
@@ -49,17 +51,17 @@ export const CHAPTERS = [
           { who: "narrator", text: "The legs fold one at a time. The last thing it does is mark itself absent." },
           { who: "vesper", text: "Practical. There's a good reflex arc in the chassis. Take that." }] }
       ] },
-      { who: "vesper", text: "The gate's open. Go inward when you're ready. Everything worth having is further down, and so is everything that wants to stop you." }
+      { who: "vesper", text: "The way's open. Go inward when you're ready, or go sideways. Follow the lamps if you want the story, and leave them if you want the Drift." }
     ]
   },
   {
-    id: "sentinel", hull: "HALCYON", title: "The Halcyon", enemy: "sentinel", radius: 6.2,
+    id: "sentinel", name: "Halcyon", hull: "HALCYON", title: "The Halcyon", enemy: "sentinel", radius: 6.2,
     blurb: "The garden ship. It fed the fleet, and it is still growing.",
     intro: [
       { who: "narrator", text: "The Halcyon has gone feral. Bean vines hold the bulkheads together. Something round and patient is watering them." },
       { who: "vesper", text: "This hull fed forty-one thousand people. Nobody told it they'd gone to sleep, so every season it plants for all of them and every season it composts the lot." },
       { who: "sentinel", text: "It'll be tomatoes or it'll be blight. I never know which. That's what makes it gardening." },
-      { who: "exile", text: "I need the inner gate." },
+      { who: "exile", text: "I need to get past." },
       { who: "sentinel", text: "And I'm meant to refuse. I might not. It's perhaps one in five. Let's see how it falls." },
       { who: "vesper", text: "Sentinel rolls dice, but they're loaded. What it does depends on what it just did and what you're doing. Hold a block too long and it'll nearly always grab you." }
     ],
@@ -70,16 +72,16 @@ export const CHAPTERS = [
       { choices: [
         { text: "Keep going, then.", spare: true, reply: [
           { who: "sentinel", text: "She said it just like that. Same words. Mind the beans on your way out." },
-          { who: "vesper", text: "…Let's not keep the gate waiting." }] },
+          { who: "vesper", text: "…Let's not keep the road waiting." }] },
         { text: "The season's over. Shut it down.", scrap: true, reply: [
           { who: "narrator", text: "The misters cough and stop. It's a long time before the dripping does." },
           { who: "vesper", text: "It had a rather fine probability engine. I've had it brought to your bench." }] }
       ] },
-      { who: "vesper", text: "The next hull is the archive. I'd like you to be quick there, and not read things." }
+      { who: "vesper", text: "The next hull down the lamps is the archive. I'd like you to be quick there, and not read things." }
     ]
   },
   {
-    id: "overseer", hull: "MERIDIAN", title: "The Meridian", enemy: "overseer", radius: 4.2,
+    id: "overseer", name: "Meridian", hull: "MERIDIAN", title: "The Meridian", enemy: "overseer", radius: 4.2,
     blurb: "The archive ship. It remembers you better than you do.",
     intro: [
       { who: "overseer", text: "Body seven thousand and forty-one. You favour the opening strike. You usually do." },
@@ -115,7 +117,7 @@ export const CHAPTERS = [
     ]
   },
   {
-    id: "arbiter", hull: "ASSIZE", title: "The Assize", enemy: "arbiter", radius: 2.9,
+    id: "arbiter", name: "Assize", hull: "ASSIZE", title: "The Assize", enemy: "arbiter", radius: 2.9,
     blurb: "The court ship. The fleet voted here, once.",
     intro: [
       { who: "arbiter", text: "The court is in session. The matter is Departure against Vigil. You appear for Departure, again." },
@@ -145,7 +147,7 @@ export const CHAPTERS = [
     ]
   },
   {
-    id: "revenant", hull: "CRUCIBLE", title: "The Crucible", enemy: "revenant", radius: 2.0,
+    id: "revenant", name: "Crucible", hull: "CRUCIBLE", title: "The Crucible", enemy: "revenant", radius: 2.0,
     blurb: "The foundry where bodies are made. One of them never left.",
     intro: [
       { who: "narrator", text: "Printer arms hang over the floor like a stopped orchestra. Something in an old crew suit is shadow-boxing in the dark." },
@@ -175,7 +177,7 @@ export const CHAPTERS = [
     ]
   },
   {
-    id: "echo", hull: "GLASS", title: "The Glass", enemy: "echo", radius: 1.45,
+    id: "echo", name: "Glass", hull: "GLASS", title: "The Glass", enemy: "echo", radius: 1.45,
     blurb: "The vault that holds the pattern you are printed from.",
     intro: [
       { who: "narrator", text: "A round room, mirrored to the ceiling. A chair. In the chair, a woman's coat, folded by somebody who expected to come back for it." },
@@ -207,7 +209,7 @@ export const CHAPTERS = [
     ]
   },
   {
-    id: "chorus", hull: "EXODUS", title: "The Exodus", enemy: "chorus", radius: 1.12,
+    id: "chorus", name: "Exodus", hull: "EXODUS", title: "The Exodus", enemy: "chorus", radius: 1.12,
     blurb: "Forty-one thousand sleepers, and the thing that has been keeping them safe from you.",
     intro: [
       { who: "narrator", text: "The flagship is quiet and warm. Forty-one thousand lights, all green, breathing about once a minute." },
@@ -280,7 +282,7 @@ export const ENDINGS = {
   }
 };
 
-// Found around the map. Read in any order, they tell the captain's side.
+// Found around the Drift. Read in any order, they tell the captain's side.
 export const LOGS = [
   { id: "l1", title: "Marrow, day 1", text: "Orbit is stable. The crew cheered. I didn't tell them how long I mean by “a while”. Vesper knows. She asked me whether the stars would still be there, and I said some of them." },
   { id: "l2", title: "Galley noticeboard", text: "LOST. One grey sock, sentimental. FOUND. One grey sock, looks unsentimental. SWAP. Will trade three desserts for anyone's window bunk before we go under." },
@@ -296,32 +298,32 @@ export const LOGS = [
   { id: "l12", title: "Marrow, last entry", text: "I voted to stay. I think I was right. I've also thought that every single time I was wrong. So I'm leaving somebody behind to disagree with me, and I hope she's stubborn." }
 ];
 
-// Optional encounters on the smaller hulls.
+// Optional encounters out in the Drift. `act` is what you physically do.
 export const EVENTS = [
-  { id: "e1", title: "A drifting tender", text: "A cargo tender tumbles past with its lights still blinking hello. The hold is sealed, and something inside is knocking in time with the lights.",
+  { id: "e1", title: "A drifting tender", text: "A cargo tender lies on its side with its lights still blinking hello. The hold is sealed, and something inside is knocking in time with the lights.",
     choices: [
-      { text: "Cut it open.", outcomes: [{ p: 0.6, text: "A loader arm, stuck in a loop, had been knocking to be let out. It gives you everything it was holding.", scrip: 140 }, { p: 0.4, text: "The knocking stops the moment you break the seal. Then it starts again, behind you.", fight: "husk" }] },
-      { text: "Knock back.", outcomes: [{ p: 1, text: "It pauses, thinks about it, and answers with a different rhythm. You trade beats for a while. When it drifts off it leaves you a panel with writing on it.", log: true }] }] },
-  { id: "e2", title: "The toll", text: "Three husks have strung a cable across the gate and hung a tin cup on it. It isn't clear that they know what a toll is. It's clear that they've seen one.",
+      { text: "Cut it open.", act: "strip", outcomes: [{ p: 0.6, text: "A loader arm, stuck in a loop, had been knocking to be let out. It gives you everything it was holding.", scrip: 140 }, { p: 0.4, text: "The knocking stops the moment you break the seal. Then it starts again, behind you.", fight: "husk" }] },
+      { text: "Knock back.", act: "hold", outcomes: [{ p: 1, text: "It pauses, thinks about it, and answers with a different rhythm. You trade beats for a while. When it goes quiet it leaves you a panel with writing on it.", log: true }] }] },
+  { id: "e2", title: "The toll", text: "Three husks have strung a cable across the path and hung a tin cup on it. It isn't clear that they know what a toll is. It's clear that they've seen one.",
     choices: [
-      { text: "Pay 60 scrip.", cost: 60, outcomes: [{ p: 1, text: "They're thrilled. One of them gives you a receipt, which turns out to be a page of somebody's diary.", log: true }] },
-      { text: "Walk through the cable.", outcomes: [{ p: 1, text: "The cup hits the floor. That, they understand.", fight: "husk" }] }] },
+      { text: "Pay 60 scrip.", act: "hold", cost: 60, outcomes: [{ p: 1, text: "They're thrilled. One of them gives you a receipt, which turns out to be a page of somebody's diary.", log: true }] },
+      { text: "Walk through the cable.", act: "cross", outcomes: [{ p: 1, text: "The cup hits the floor. That, they understand.", fight: "husk" }] }] },
   { id: "e3", title: "Warm cradle", text: "One of the printer cradles here is still warm. The number stencilled on it is 7,040.",
     choices: [
-      { text: "See what they left.", outcomes: [{ p: 0.7, text: "Tools, neatly wrapped, and a note that says “for the next one.”", scrip: 110 }, { p: 0.3, text: "A coat hook with nothing on it, and a drawer with one good part in it.", module: true }] },
-      { text: "Leave something for 7,042.", cost: 40, outcomes: [{ p: 1, text: "Vesper doesn't say anything for a while. Then she says there won't need to be a 7,042, and she sounds as though she's decided it.", flag: "kind" }] }] },
+      { text: "See what they left.", act: "strip", outcomes: [{ p: 0.7, text: "Tools, neatly wrapped, and a note that says “for the next one.”", scrip: 110 }, { p: 0.3, text: "A coat hook with nothing on it, and a drawer with one good part in it.", module: true }] },
+      { text: "Leave something for 7,042.", act: "hold", cost: 40, outcomes: [{ p: 1, text: "Vesper doesn't say anything for a while. Then she says there won't need to be a 7,042, and she sounds as though she's decided it.", flag: "kind" }] }] },
   { id: "e4", title: "Tidal shear", text: "The hull groans. One end of this ship is closer to the Maw than the other, and the Maw has noticed.",
     choices: [
-      { text: "Ride it out and salvage what shakes loose.", outcomes: [{ p: 0.5, text: "Half a deck comes free, and it's the good half.", scrip: 170 }, { p: 0.5, text: "What shakes loose is awake.", fight: "husk" }] },
-      { text: "Brace the frame.", outcomes: [{ p: 1, text: "It holds. In the quiet afterward you find a message tucked into the strut, where only somebody bracing it would look.", log: true }] }] },
+      { text: "Ride it out and salvage what shakes loose.", act: "stand", outcomes: [{ p: 0.5, text: "Half a deck comes free, and it's the good half.", scrip: 170 }, { p: 0.5, text: "What shakes loose is awake.", fight: "husk" }] },
+      { text: "Brace the frame.", act: "strip", outcomes: [{ p: 1, text: "It holds. In the quiet afterward you find a message tucked into the strut, where only somebody bracing it would look.", log: true }] }] },
   { id: "e5", title: "Radio hour", text: "Somebody rigged this hull's transmitter to play dance music to the sleepers. It's been stuck on the same bar for nine hundred years.",
     choices: [
-      { text: "Fix the needle.", outcomes: [{ p: 1, text: "The song finishes. You hadn't known you were waiting for it. The rig pays out like a jukebox.", scrip: 90 }] },
-      { text: "Dance.", outcomes: [{ p: 1, text: "Vesper laughs, which you hadn't heard before. She sends you coordinates for a cache she'd been saving.", module: true }] }] },
+      { text: "Fix the needle.", act: "hold", outcomes: [{ p: 1, text: "The song finishes. You hadn't known you were waiting for it. The rig pays out like a jukebox.", scrip: 90 }] },
+      { text: "Dance.", act: "dance", outcomes: [{ p: 1, text: "Vesper laughs, which you hadn't heard before. She tells you where to look for a part she'd been saving.", module: true }] }] },
   { id: "e6", title: "The other Exile", text: "A body with your face sits by the airlock with its hands in its lap. Its number is 6,112. It isn't broken. It just stopped.",
     choices: [
-      { text: "Sit with it.", outcomes: [{ p: 1, text: "After a while it says that the view is good from here, and it's right. It presses a page into your hand.", log: true, flag: "kind" }] },
-      { text: "Ask for its parts.", outcomes: [{ p: 0.6, text: "It nods, and starts unscrewing.", module: true }, { p: 0.4, text: "It looks at you for a long moment and stands up.", fight: "husk" }] }] }
+      { text: "Sit with it.", act: "stand", outcomes: [{ p: 1, text: "After a while it says that the view is good from here, and it's right. It presses a page into your hand.", log: true, flag: "kind" }] },
+      { text: "Ask for its parts.", act: "strip", outcomes: [{ p: 0.6, text: "It nods, and starts unscrewing.", module: true }, { p: 0.4, text: "It looks at you for a long moment and stands up.", fight: "husk" }] }] }
 ];
 
 export const DEFEAT_LINES = {

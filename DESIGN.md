@@ -11,11 +11,33 @@ A fighting game where each opponent is a different idea about how to make a deci
 | Folder | Holds | Needs a browser |
 | --- | --- | --- |
 | `sim/` | The fight, 60 fixed steps a second, plus geometry and a seeded random generator | No |
+| `world/` | The Drift: terrain, regions, sites and buildings, all from a seed | No |
 | `ai/` | Seven opponents, the networks and the federated client | No |
-| `story/` | Script, map, economy, modules, Vesper | No |
-| `render/`, `ui/`, `audio.js` | Everything seen and heard | Yes |
+| `story/` | Script, generated enemies, economy, modules, Vesper | No |
+| `game/`, `render/`, `ui/`, `audio.js`, `voice.js` | Everything seen and heard | Yes |
 
 The fight is a pure function of its state and two input words. The browser, the trainer, the tests and the opponents that search ahead all run the same `step()`. In the original game each tick was a request to the server, so network delay slowed the fight. Here the fight runs on the player's machine, and the server only does two optional jobs, combining federated updates and passing chat to a language model.
+
+## The rule
+
+Nothing in the world is chosen by clicking on a list. You walk through an arch to answer, to pick a difficulty, to spar or to end the story. You hold your hands on a thing to strip it, buy it, fit it or tune it. To scrap a guardian you pull it apart yourself, and to spare it you walk away. The exceptions are sound and display settings, remapping keys, and typing to Vesper.
+
+Every written line is spoken. The recordings are stored under a hash of the speaker and the words, and a test fails if a line has none. The few sentences that contain your own numbers are read by the browser's voice.
+
+## The Drift
+
+The printers that made your body never stopped, so the wreck keeps growing. That is the story's reason for a world without an edge.
+
+- **Ground.** Height is layered value noise with ridges, evaluated from the seed at any coordinate. Tiles of 48 metres are built as you approach and dropped behind you, so memory stays flat however far you go.
+- **Country.** Six biomes blend by noise. Regions have names, and danger grows inward and away from the road.
+- **Places.** Each 130 metre cell may hold one site. Wrecks are cut into rooms by binary space partition, joined by a spanning tree of doors plus a few loops, so every room can be reached.
+- **Saving.** Only what you changed is saved, as a list of finished things. The rest is rebuilt from the seed.
+- **The road.** Seven hulls lie inward along a lamp-lit road. You can ignore it.
+- **Time.** Orbit radius falls exponentially with distance inward. It approaches the horizon and never arrives, and the clock follows it.
+
+## Generated enemies
+
+A seed picks a build, a temper, a mind and what the enemy carries. Its body is assembled from those choices, so a hammer arm means a slow, heavy fighter. It carries modules from the same list as yours, and you can take them off it afterwards. Tempers multiply the tactic weights of whichever mind it has. Smarter minds appear further in and make more deliberate mistakes, which keeps the difficulty even. In simulation on Standard, a stand-in player wins about 80% of fights at the edge and 60% at the bottom.
 
 ## Combat
 
@@ -71,12 +93,13 @@ The fleet has hidden beside a black hole called the Maw. Vesper, the ship's voic
 
 **Clocks.** Time dilation uses the circular equatorial orbit formula for a spinning black hole [13], with spin 1 - 10⁻¹². A day aboard the Exodus is about 2.6 years outside.
 
-**Arena.** Physically based materials, lighting taken from the black hole, planar reflections, ambient occlusion [14] and bloom. Quality steps down by itself on slow machines.
+**Sky.** Over the Drift the same ray march is painted onto a dome a strip at a time and cross-faded, so the disc keeps turning without costing a full frame. The hole looms larger as you go in, and metal reflects it.
+
+**World.** Physically based materials, a fixed pool of lights that moves to the nearest lamps, ambient occlusion [14] on the highest setting, and bloom. In a fight, anything between the camera and the fighters is cut away. Quality steps down by itself on slow machines.
 
 ## Geometry
 
-- Crates break into Voronoi cells, cut by half-space clipping. The pieces fill the crate exactly.
-- The star map is a Delaunay triangulation [15] reduced to its Urquhart graph [16], which stays connected without looking like a mesh.
+Things that shatter break into Voronoi cells, cut by half-space clipping. The pieces fill the original exactly.
 
 ## Vesper
 
@@ -98,5 +121,3 @@ Vesper answers with lines written for her, chosen by TF-IDF similarity and gated
 12. Shakura and Sunyaev. Black holes in binary systems. 1973.
 13. Bardeen, Press and Teukolsky. Rotating Black Holes. 1972.
 14. Jimenez et al. Practical Real-Time Strategies for Accurate Indirect Occlusion. 2016.
-15. Bowyer, and separately Watson. The Computer Journal, 1981.
-16. Urquhart. Algorithms for computation of relative neighbourhood graph. Electronics Letters, 1980.

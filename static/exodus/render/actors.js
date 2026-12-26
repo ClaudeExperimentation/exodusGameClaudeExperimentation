@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { loadCharacter } from "./assets.js";
 import { MOVES } from "../sim/data.js";
 import { animateBody, buildBody } from "./automaton.js";
+import { forge, rigGuardian } from "./forge.js";
 
 const human = { idle: "Idle", walk: "Walking", run: "Running", light: "Punch", heavy: "Punch", air: "Punch", jump: "Jump", dead: "Death", strike: 0.42 };
 export const LOOKS = {
@@ -45,15 +46,18 @@ export class Actor {
       };
       o.material = Array.isArray(o.material) ? o.material.map(fix) : fix(o.material);
     });
-    this.rim = new THREE.PointLight(look.glow, 3, 4.5, 2);
-    this.rim.position.set(0, 1.6, -1.1); this.root.add(this.rim);
-    this.ghosts = [];
+    this.parts = [];
     if (look.choir) this.buildChoir();
     this.mixer = new THREE.AnimationMixer(model);
     this.clips = Object.fromEntries(clips.map((c) => [c.name, c]));
     this.current = null; this.yaw = null; this.flash = 0; this.lean = 0; this.squash = 1; this.time = Math.random() * 9; this.talk = 0;
   }
-  static async create(id) {
+  // Generated foes bring a genome. Guardians keep their body and get new plating.
+  static async create(id, foe = null) {
+    if (foe?.look.torso) { const f = forge(foe.look), h = new THREE.Box3().setFromObject(f.model).getSize(new THREE.Vector3()).y, a = new Actor({ height: h * foe.look.scale, hover: foe.look.legs === "hover" ? 0.18 : 0, clips: {}, glow: foe.look.eye }, f.model, []); a.joints = f.joints; a.parts = f.parts; return a; }
+    const a = await Actor.plain(id); if (foe?.guardian) a.parts = rigGuardian(a.pose, a.look.height, a.look.glow, foe.look.rig); return a;
+  }
+  static async plain(id) {
     const look = LOOKS[id];
     if (look.body) { const { model, joints } = buildBody(look.body), a = new Actor(look, model, []); a.joints = joints; return a; }
     const { model, clips } = await loadCharacter(look.file);
@@ -134,7 +138,6 @@ export class Actor {
       e.m.emissive.copy(e.base).lerp(new THREE.Color(this.flash > 0.02 ? 0xffffff : this.look.glow), Math.min(1, this.flash * 0.55 + over));
       e.m.emissiveIntensity = e.power + this.flash * 0.25 + over * 0.3;
     }
-    this.rim.intensity = f.state === "dead" ? 0 : 3 + (f.overT > 0 ? 9 : 0);
     if (this.halo) {
       const o = new THREE.Object3D();
       for (let n = 0; n < 70; n++) {
@@ -144,5 +147,11 @@ export class Actor {
       this.halo.instanceMatrix.needsUpdate = true;
     }
   }
-  dispose() { this.root.removeFromParent(); this.mixer.stopAllAction(); for (const e of this.materials) e.m.dispose(); }
+  // Walking about in the open, facing any way.
+  roam(p, yaw, speed, dt, air = 0) {
+    const f = this.walker ||= { state: "free", t: 0, dur: 0, y: 0, vx: 0, facing: 1, overT: 0, walking: 0, move: "" }; f.y = air; f.vx = speed; f.walking = speed > 0.4 ? 1 : speed < -0.4 ? -1 : 0; f.state = this.down ? "dead" : speed > 7.5 && !air ? "run" : "free";
+    if (f.state === "run") { f.state = "free"; const c = this.look.clips; if (c.run) { const walk = c.walk; this.look = { ...this.look, clips: { ...c, walk: c.run } }; this.update(f, 0, 0, dt, false); this.look = { ...this.look, clips: { ...c, walk } }; } else this.update(f, 0, 0, dt * 1.3, false); if (!this.down) this.pose.rotation.x = Math.max(this.pose.rotation.x, 0.14); } else this.update(f, 0, 0, dt, false);
+    this.root.position.set(p.x, p.y, p.z); this.root.rotation.y = this.yaw = yaw;
+  }
+  dispose() { this.root.removeFromParent(); this.mixer.stopAllAction(); for (const e of this.materials) e.m.dispose(); this.model.traverse((o) => { if (o.isMesh && !this.look.file) o.geometry.dispose(); }); }
 }

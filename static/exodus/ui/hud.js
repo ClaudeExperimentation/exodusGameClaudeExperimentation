@@ -9,7 +9,7 @@ export class HUD {
   constructor() { this.el = $("hud"); this.mind = $("mind"); this.showMind = false; this.mindT = 0; }
   open(w, names, keys, hint) {
     const abil = (f, i) => [f.stats.sp1, f.stats.sp2].map((s, k) => (s ? `<span id="ab${i}${k}">${i === 0 && keys ? keys[k] + " " : ""}${esc(MODULES[s].name)}</span>` : "")).join("");
-    const side = (f, i) => { const t = f.stats.shield + f.stats.armor + f.stats.hull; return `<div class="side${i}"><div class="fname">${i ? `<small>${esc(names[i][1])}</small>${esc(names[i][0])}` : `${esc(names[i][0])}<small>${esc(names[i][1])}</small>`}</div>
+    const side = (f, i) => { const t = f.stats.shield + f.stats.armor + f.stats.hull; return `<div class="side${i}"><div class="fname">${esc(names[i][0])}<small>${esc(names[i][1])}</small></div>
       <div class="hp" role="img" aria-label="Health">${["shield", "armor", "hull"].map((l) => `<div class="${l}" style="flex:${f.stats[l] / t}"><u id="u${i}${l}"></u><i id="h${i}${l}"></i></div>`).join("")}</div>
       <div class="sub"><div class="cap"><i id="cap${i}"></i></div><div class="guard"><i id="guard${i}"></i></div><div class="over" id="overbox${i}"><i id="over${i}"></i></div></div>${i ? "" : `<div class="sublabels">capacitor, guard, overdrive</div>`}<div class="abil">${abil(f, i)}</div></div>`; };
     this.el.innerHTML = side(w.f[0], 0) + side(w.f[1], 1) + `<div id="clock"></div><div id="combo0" class="combo"></div><div id="combo1" class="combo"></div><div id="call"></div><div id="hint">${hint || ""}</div>`;

@@ -4,18 +4,22 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>EXODUS</title>
-<meta name="description" content="Fight your way down to a fleet hidden beside a black hole.">
+<meta name="description" content="Walk an endless country of wreckage around a black hole, and wake the people asleep at the bottom of it.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%23ff9a4a'/><circle cx='16' cy='16' r='9' fill='%23050608'/></svg>">
 <link rel="stylesheet" href="game.css">
 <script type="importmap">{ "imports": { "three": "../vendor/three/three.module.min.js", "three/addons/": "../vendor/three/addons/" } }</script>
 </head>
 <body>
 <div id="view" aria-hidden="true"></div>
+<div id="world" hidden></div>
+<div id="caption" aria-live="polite" hidden></div>
+<div id="logo">EXODUS</div>
 <div id="hud" hidden></div>
 <div id="mind" hidden></div>
 <div id="screen"></div>
 <div id="letterbox"></div>
 <div id="touch" hidden></div>
+<div id="roamtouch" hidden></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="fade"></div>
 <script type="module" src="main.js"></script>

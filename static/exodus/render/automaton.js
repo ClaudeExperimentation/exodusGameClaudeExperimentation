@@ -3,14 +3,14 @@
 import * as THREE from "three";
 import { MOVES } from "../sim/data.js";
 
-const mat = (color, roughness, metalness, extra) => new THREE.MeshPhysicalMaterial({ color, roughness, metalness, ...extra });
-const lit = (color, power = 3) => { const m = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: color, emissiveIntensity: power }); m.userData.eye = true; return m; };
-const add = (parent, geometry, material, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geometry, material); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); parent.add(m); return m; };
-const box = (x, y, z) => new THREE.BoxGeometry(x, y, z), cap = (r, l) => new THREE.CapsuleGeometry(r, l, 6, 16), ball = (r) => new THREE.SphereGeometry(r, 24, 18), cyl = (a, b, h, n = 20) => new THREE.CylinderGeometry(a, b, h, n);
-const lathe = (points, n = 40) => new THREE.LatheGeometry(points.map((p) => new THREE.Vector2(...p)), n);
-const joint = (parent, x, y, z) => { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g; };
+export const mat = (color, roughness, metalness, extra) => new THREE.MeshPhysicalMaterial({ color, roughness, metalness, ...extra });
+export const lit = (color, power = 3) => { const m = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: color, emissiveIntensity: power }); m.userData.eye = true; return m; };
+export const add = (parent, geometry, material, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geometry, material); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); parent.add(m); return m; };
+export const box = (x, y, z) => new THREE.BoxGeometry(x, y, z), cap = (r, l) => new THREE.CapsuleGeometry(r, l, 6, 16), ball = (r) => new THREE.SphereGeometry(r, 24, 18), cyl = (a, b, h, n = 20) => new THREE.CylinderGeometry(a, b, h, n);
+export const lathe = (points, n = 40) => new THREE.LatheGeometry(points.map((p) => new THREE.Vector2(...p)), n);
+export const joint = (parent, x, y, z) => { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g; };
 
-function skeleton({ shoulder = 0.34, hip = 0.15, arm = 0.42, leg = 0.5, legs = true }) {
+export function skeleton({ shoulder = 0.34, hip = 0.15, arm = 0.42, leg = 0.5, legs = true }) {
   const root = new THREE.Group(), hips = joint(root, 0, legs ? leg * 2 + 0.06 : 1.02, 0), spine = joint(hips, 0, 0.06, 0), head = joint(spine, 0, 0.72, 0), j = { root, hips, spine, head };
   for (const [s, k] of [[-1, "R"], [1, "L"]]) {
     j["arm" + k] = joint(spine, s * shoulder, 0.56, 0); j["fore" + k] = joint(j["arm" + k], 0, -arm, 0);
