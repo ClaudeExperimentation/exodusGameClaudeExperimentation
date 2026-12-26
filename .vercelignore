@@ -1,0 +1,11 @@
+# Only the new game is hosted. The original needs the Python server.
+/*.py
+/requirements.txt
+/enemies
+/tests
+/training
+/static/*.js
+/static/*.css
+/static/main.html
+# The game loads smaller WebP copies of these from static/exodus/textures.
+/static/assets/**/T_*.png

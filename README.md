@@ -60,6 +60,12 @@ The campaign also runs from any static file host that serves the `static` folder
 
 **Sharing is off unless the player turns it on.** When it is on, the browser sends small, clipped, noised changes to a network after each fight. It never sends inputs. [DESIGN.md](DESIGN.md) says what this does and does not protect.
 
+## Host it on Vercel
+
+Import this repository at https://vercel.com/new and deploy. `vercel.json` holds all the settings. Vercel serves the new game as static files, and every later push to `main` updates it.
+
+This hosts the campaign, sparring and Vesper's written replies. It does not host the original game, the shared Chorus model or a server chat model, which need `main.py`. The Echo and Overseer still learn from each player on their own device.
+
 ## Tests
 
 Python 3 and Node 20 or later. No packages beyond Flask.
