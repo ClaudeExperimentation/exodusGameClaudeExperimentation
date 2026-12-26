@@ -1,47 +1,42 @@
 # EXODUS
 
-You are a robot fighting your way out of a hostile spacecraft, and three enemies stand between you and the exit.
+Forty-one thousand people are asleep on seven ships beside a black hole. You are body 7,041, printed to go down and wake them. Seven guardians stand in the way, and each one thinks differently.
 
-**[Play it in your browser →](https://nexus-web-delta-wheat.vercel.app/arcade)**
+EXODUS is a 2.5D fighting game with a story. It began as a term project for CMU's 15-112 that tested how far Markov chains could go as opponents. That version is still here, at `/classic`, and can be [played online](https://nexus-web-delta-wheat.vercel.app/arcade).
 
-EXODUS is a 2.5D fighting game built to test how far non-ML decision systems can go: two of its enemies choose their moves with Markov chains, one of which adapts to how you fight, and the third follows a fixed, deterministic policy. It was made as a term project for CMU's 15-112.
+## The guardians
 
-## The opponents
-
-| Level | Enemy | How it decides |
+| Hull | Guardian | How it decides |
 | --- | --- | --- |
-| 1 | Sentinel | Context-sensitive Markov chain |
-| 2 | Overseer | Adaptive Markov chain that adjusts to your play |
-| 3 | Scout | Deterministic policy: the same situation always gets the same response |
+| Lantern | Scout | Fixed rules |
+| Halcyon | Sentinel | Markov chain |
+| Meridian | Overseer | Markov chain that learns your habits and remembers them |
+| Assize | Arbiter | Solves each exchange as a zero-sum game |
+| Crucible | Revenant | Neural network trained by self-play |
+| Glass | Echo | Neural network fitted to how you fight |
+| Exodus | Chorus | Predicts you with a model shared by all players, then searches ahead |
 
-## Combat
-
-You and every enemy share the same moves:
-
-- **Light attack:** fast, low damage, short recovery.
-- **Heavy attack:** more damage and reach, with a longer windup and recovery.
-- **Block:** reduces incoming damage, but you can't attack while blocking.
-- **Move:** close in or back off.
-
-Every attack has windup, active and recovery phases, and fighters can't pass through each other. A round ends when one fighter is defeated or the timer runs out, in which case the one with more health wins.
-
-## Controls
-
-| Key | Action |
-| --- | --- |
-| A / D | Move |
-| J | Light attack |
-| K | Heavy attack |
-| S | Block |
+Press Tab in a fight to see what your opponent is thinking.
 
 ## Features
 
-- A three-level campaign, with statistics and a performance ranking at the end
-- A 3D spacecraft arena with dynamic lighting, shadows and props
-- A camera that zooms and moves to keep both fighters in view
-- Animations for movement, attacks, idling and defeat, synced to each fighter's state
-- Visual feedback: an energy shield when blocking, amber and red effects for light and heavy attacks, and a red flash with impact particles on a hit
-- A HUD with both fighters' health, the timer, the level and the opponent's name
+- A campaign with seven chapters, choices, twelve logs to find and four endings
+- A star map with markets, events, optional fights, and clocks that run slower the deeper you go
+- Ship fitting in the style of EVE Online, with CPU, power grid, damage types and three health layers
+- Vesper, who you can talk to between fights, and who coaches you from your own statistics
+- Sparring against any guardian, training mode, and two players on one keyboard
+- A ray-marched black hole, physically based lighting, and music and sound generated in the browser
+- Three difficulties, remappable keys, touch controls, and a setting that reduces camera shake and flashes
+
+## Controls
+
+| Key | Action | Key | Action |
+| --- | --- | --- | --- |
+| A / D | Move | L | Grab, beats blocking |
+| W | Jump | Shift | Dash |
+| S | Block, or parry if pressed just before a hit | U / I | Abilities |
+| J | Light, tap for a combo | O | Overdrive |
+| K | Heavy, hold back for a launcher | Tab | Read its mind |
 
 ## Run it locally
 
@@ -54,34 +49,59 @@ python main.py
 
 Then open http://127.0.0.1:5000.
 
-### Level select
+The campaign also runs from any static file host that serves the `static` folder. Without the Flask server, the Chorus does not learn from other players and there is no server chat model.
 
-Start the game with demo mode on, then open http://127.0.0.1:5000/?demo=1:
-
-```bash
-EXODUS_DEMO=1 python main.py
-```
-
-| Key | Action |
+| Variable | Purpose |
 | --- | --- |
-| 1 / 2 / 3 | Load the Sentinel, Overseer or Scout |
-| N | Advance to the next level |
-| R | Restart the current level |
+| `EXODUS_LLM_URL` | Optional. The base URL of an OpenAI-compatible server, for example `http://localhost:11434/v1` for Ollama, that writes Vesper's replies. |
+| `EXODUS_LLM_MODEL`, `EXODUS_LLM_KEY` | Optional. The model name and key for it. |
+| `EXODUS_FED_STATE` | Where the shared model is saved. The default is `instance/chorus.json`. |
+| `EXODUS_DEMO` | `1` turns on level select in the original game, at `/classic?demo=1`. |
 
-### Tests
+**Sharing is off unless the player turns it on.** When it is on, the browser sends small, clipped, noised changes to a network after each fight. It never sends inputs. [DESIGN.md](DESIGN.md) says what this does and does not protect.
+
+## Tests
+
+Python 3 and Node 20 or later. No packages beyond Flask.
 
 ```bash
 python -m tests.tests
 ```
 
+```bash
+python -m tests.test_services
+```
+
+```bash
+node --test tests/engine.test.mjs
+```
+
+## Train the opponents
+
+The trained networks are included. To rebuild them, give minutes and worker threads:
+
+```bash
+node training/train_rl.mjs 28 3
+```
+
+```bash
+node training/train_federated.mjs
+```
+
+```bash
+node training/balance.mjs
+```
+
+The last one reports how often simulated players beat each guardian.
+
 ## How it's built
 
-- **Game logic (Python):** `game.py`, `fighter.py`, `combat.py` and `constants.py` run the simulation; `enemies/` holds the three decision policies.
-- **Server:** `main.py` is a small Flask app that serves the page and exposes the game through a JSON API.
-- **Front end (JavaScript):** `static/` uses three.js for the 3D scene, animations, effects, camera and HUD.
-
-The design is described in [DESIGN.md](DESIGN.md).
+- **New game:** `static/exodus/`, plain JavaScript modules with no build step. [DESIGN.md](DESIGN.md) explains the design and lists the papers behind it.
+- **Server:** `main.py`, with `federated.py` and `chat.py`.
+- **Original game:** `game.py`, `fighter.py`, `combat.py`, `enemies/`, and the files directly in `static/`.
 
 ## Credits
 
 3D models and textures are from Quaternius's Modular Sci-Fi MegaKit, Sci-Fi Essentials Kit and Ultimate Space Kit (CC0). The player character is RobotExpressive by Tomás Laulhé, modified by Don McCurdy, from the three.js examples (CC0). Sources and references are listed in [citations](citations) and [static/assets/exemptions](static/assets/exemptions).
+
+three.js is included under the MIT licence. The Orbitron and Rajdhani typefaces are under the SIL Open Font License. The Arbiter, Revenant, Chorus and husk bodies, the music and the sound effects are generated by code in this repository.

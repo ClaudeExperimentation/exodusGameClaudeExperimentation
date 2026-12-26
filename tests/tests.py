@@ -173,7 +173,9 @@ def testMarkovFeasibility():
                               (HEAVY_RANGE, {"heavy"}), (HEAVY_RANGE + 1, set())]:
         player.x = distance
         feasible = policy.getFeasibleActions(enemy, player)
-        assert set(feasible) == {"approach", "retreat", "block"} | attacks
+        # Beyond heavy range the policy only ever approaches.
+        close_in = {"approach", "retreat", "block"} if attacks else {"approach"}
+        assert set(feasible) == close_in | attacks
         probabilities = policy.getProbabilities(enemy, player)
         assert close(sum(probabilities), 1)
         assert all(p >= 0 for p in probabilities)
