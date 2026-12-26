@@ -15,6 +15,11 @@ export function noise3(x, y, z, s) {
 }
 export function fbm3(x, y, z, s, n) { let t = 0, a = 0.5; for (let k = 0; k < n; k++) { t += a * noise3(x, y, z, s + k * 131); a *= 0.5; x = x * 2.03 + 3.1; y = y * 2.03 - 7.7; z = z * 2.03 + 1.9; } return t; }
 
+// A cube blown up into a sphere, so that a planet can be cut into squares.
+const AX = [[[1, 0, 0], [0, 1, 0], [0, 0, 1]], [[-1, 0, 0], [0, 0, 1], [0, 1, 0]], [[0, 1, 0], [0, 0, 1], [1, 0, 0]], [[0, -1, 0], [1, 0, 0], [0, 0, 1]], [[0, 0, 1], [1, 0, 0], [0, 1, 0]], [[0, 0, -1], [0, 1, 0], [1, 0, 0]]];
+export const onFace = (f, u, v) => { const a = Math.tan(u * 0.785398), b = Math.tan(v * 0.785398), [n, s, t] = AX[f]; return norm([n[0] + s[0] * a + t[0] * b, n[1] + s[1] * a + t[1] * b, n[2] + s[2] * a + t[2] * b]); };
+export function toFace(d) { let f = 0, m = -2; for (let k = 0; k < 6; k++) { const x = dot(d, AX[k][0]); if (x > m) { m = x; f = k; } } return [f, Math.atan(dot(d, AX[f][1]) / m) / 0.785398, Math.atan(dot(d, AX[f][2]) / m) / 0.785398]; }
+
 /* Kinds of planet. Colours are hand-picked, then shifted a little per planet.
    ground: shore, low, high, peak, cliff.  sky: overhead, horizon.  */
 export const KINDS = {
@@ -36,6 +41,10 @@ export function shift(hex, h, s, l) {
   const c = (1 - Math.abs(2 * L - 1)) * S, f = (n) => { const k = (n + H * 12) % 12; return Math.round(255 * (L - c / 2 * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); }; return (f(0) << 16) | (f(8) << 8) | f(4);
 }
 
+// One thing that sets a planet apart. It changes how you play there.
+export const QUIRKS = {
+  none: { w: 5, name: "" }, light: { w: 2, name: "Low gravity" }, heavy: { w: 1.3, name: "Heavy gravity" }, giant: { w: 1.6, name: "Giant plants" }, meteors: { w: 1.6, name: "Meteor showers" }, night: { w: 1.8, name: "Endless night" }, wild: { w: 1.6, name: "Teeming with life" }
+};
 export class Planet {
   constructor(seed, i, j, k) {
     this.id = `${i},${j},${k}`; this.cell = [i, j, k]; this.seed = hash3(i, j, k, seed); const r = new RNG(this.seed); this.home = !i && !j && !k;
@@ -43,14 +52,14 @@ export class Planet {
     // Danger grows with every step away from where you started.
     this.level = Math.max(Math.abs(i), Math.abs(j), Math.abs(k)); this.kind = this.home ? "meadow" : r.pick(Object.keys(KINDS)); const K = KINDS[this.kind], hue = this.home ? 0 : r.range(-0.045, 0.045), sat = r.range(0.92, 1.1);
     const c = (x) => (x === null ? null : shift(x, hue, sat, 0)); this.ground = K.ground.map(c); this.sea = c(K.sea); this.sky = K.sky.map(c); this.leaf = K.leaf.map(c); this.accent = K.accent; this.plants = K.plants; this.dense = K.dense || 1; this.lava = !!K.lava; this.bare = !!K.bare; this.mesa = !!K.mesa; this.craters = !!K.craters;
-    this.name = r.pick(A) + r.pick(B) + (r.next() < 0.4 ? r.pick(B) : "") + r.pick(C); this.R = Math.round(r.range(700, 1080)); this.amp = 42 * K.hills * r.range(0.85, 1.2); this.gravity = r.range(17, 23); this.ring = r.next() < 0.28 && !this.home ? { tilt: r.range(-0.5, 0.5), turn: r.range(0, 3), color: c(K.ground[1]) } : null; this.seaR = K.sea === null ? 0 : this.R + this.amp * (K.level - 0.13);
+    this.name = r.pick(A) + r.pick(B) + (r.next() < 0.4 ? r.pick(B) : "") + r.pick(C); this.R = Math.round(r.range(700, 1080)); this.amp = 42 * K.hills * r.range(0.85, 1.2); this.gravity = r.range(17, 23); const qk = Object.keys(QUIRKS); this.quirk = this.home ? "none" : qk[new RNG(this.seed ^ 0x51f).weighted(qk.map((x) => QUIRKS[x].w * (this.bare && (x === "giant" || x === "wild" || x === "night") ? 0 : 1)))]; if (this.quirk === "light" || (this.bare && this.quirk === "none")) this.gravity *= 0.42; if (this.quirk === "heavy") this.gravity *= 1.55; if (this.quirk === "night") this.sky = [0x070b24, 0x2a3570]; this.living = !this.bare && !this.lava; this.ring = r.next() < 0.28 && !this.home ? { tilt: r.range(-0.5, 0.5), turn: r.range(0, 3), color: c(K.ground[1]) } : null; this.deep = Math.max(4, Math.round(Math.log2(this.R * 1.571 / 27))); this.seaR = K.sea === null ? 0 : this.R + this.amp * (K.level - 0.13);
     this.pits = []; if (this.craters) for (let n = 0; n < 46; n++) this.pits.push({ d: norm([r.gauss(), r.gauss(), r.gauss()]), r: r.range(14, 90) });
   }
   // Ruins, spread evenly enough that one is always within a short walk.
   get ruins() {
     if (this.list) return this.list; const r = new RNG(this.seed ^ 0x77), list = [], N = Math.round(this.R * this.R / 26000), off = r.next() * 6.28, tilt = norm([r.gauss(), r.gauss(), r.gauss()]), w = 0.62 / Math.sqrt(N);
-    for (let n = 0; n < N; n++) { const y = 1 - 2 * (n + 0.5) / N, q = Math.sqrt(1 - y * y), a = n * 2.39996 + off, d = norm([Math.cos(a) * q + r.range(-w, w), y + r.range(-w, w), Math.sin(a) * q + r.range(-w, w)]), s = anySide(tilt), t = cross(tilt, s); list.push({ id: this.id + ":" + n, n, d: norm(add(add(mul(s, d[0]), tilt, d[1]), t, d[2])), seed: hash3(n, 5, 9, this.seed), h: 0 }); }
-    for (const q of list) { let h = this.raw(q.d); for (let n = 0; n < 5; n++) { const s = anySide(q.d), t = cross(q.d, s), a = n * 1.2566; h = Math.max(h, this.raw(norm(add(add(q.d, s, Math.cos(a) * 26 / this.R), t, Math.sin(a) * 26 / this.R))) - 3); } q.h = Math.max(h, this.seaR ? this.seaR - this.R + 2.5 : -99); }
+    for (let n = 0; n < N; n++) { const y = 1 - 2 * (n + 0.5) / N, q = Math.sqrt(1 - y * y), a = n * 2.39996 + off, d = norm([Math.cos(a) * q + r.range(-w, w), y + r.range(-w, w), Math.sin(a) * q + r.range(-w, w)]), s = anySide(tilt), t = cross(tilt, s); list.push({ id: this.id + ":" + n, n, d: norm(add(add(mul(s, d[0]), tilt, d[1]), t, d[2])), seed: hash3(n, 5, 9, this.seed), h: 0, kind: this.living && !this.home && hash3(n, 8, 1, this.seed) % 100 < (this.quirk === "wild" ? 60 : 34) ? "nest" : "ruin" }); }
+    if (this.home) list[2].kind = "nest"; for (const q of list) { let h = this.raw(q.d); for (let n = 0; n < 5; n++) { const s = anySide(q.d), t = cross(q.d, s), a = n * 1.2566; h = Math.max(h, this.raw(norm(add(add(q.d, s, Math.cos(a) * 26 / this.R), t, Math.sin(a) * 26 / this.R))) - 3); } q.h = Math.max(h, this.seaR ? this.seaR - this.R + 2.5 : -99); }
     return (this.list = list);
   }
   // Metres above the base radius, before the ground is levelled for ruins.

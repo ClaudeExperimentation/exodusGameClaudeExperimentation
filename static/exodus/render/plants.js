@@ -1,11 +1,11 @@
-// Plants and rocks. They are worked out square by square around you and drawn
-// as instances, a handful of draws for the lot.
+// Plants and rocks. The rules say where they stand (sim/flora.js). They are
+// drawn as instances, a handful of draws for the lot.
 import * as THREE from "three";
 import { hash3 } from "../sim/universe.js";
 import { RNG } from "../sim/rng.js";
 import { cross, dist, dot, mul, norm } from "../sim/vec.js";
-import { onFace, toFace } from "./ground.js";
-import { LEAFY, Shape } from "./shapes.js";
+import { FLORA } from "../sim/flora.js";
+import { FELLED, LEAFY, Shape } from "./shapes.js";
 
 const BARK = 0x8a6248;
 // Each takes a shape, its random numbers, a leaf colour, and the planet.
@@ -18,35 +18,33 @@ const MAKE = {
   rock(s, r, c, p) { const g = new THREE.Color(p.ground[4]).lerp(new THREE.Color(0xffffff), 0.12), n = 1 + r.int(3); for (let k = 0; k < n; k++) { const w = r.range(0.7, 2.4) / (k + 1); s.add("blob", [k * r.range(-0.9, 0.9), w * 0.25, k * r.range(-0.9, 0.9)], [w * 1.25, w, w], g, [r.next() * 3, r.next() * 6, 0], { rough: 0.3, seed: r.int(99), dark: 0.12 }); } },
   spike(s, r, c, p) { const g = new THREE.Color(p.ground[4]).lerp(new THREE.Color(p.ground[1]), 0.4), n = 2 + r.int(3); for (let k = 0; k < n; k++) { const h = r.range(1.5, 5.5) / (1 + k * 0.4); s.add("cone", [k * 0.6 * (k % 2 ? 1 : -1), h * 0.42, k * 0.3], [0.5 + h * 0.18, h, 0.5 + h * 0.18], g, [r.range(-0.25, 0.25), k, r.range(-0.25, 0.25)], { rough: 0.12, seed: k, dark: 0.2 }); } },
   cactus(s, r) { const g = 0x5fa56a, h = r.range(1.8, 3.6); s.add("tube", [0, h / 2, 0], [0.55, h / 2, 0.55], g, [0, 0, 0], { dark: 0.3 }); for (const k of [-1, 1]) if (r.next() < 0.75) { const y = h * r.range(0.4, 0.65); s.add("tube", [k * 0.45, y, 0], [0.32, 0.36, 0.32], g, [0, 0, 1.57]); s.add("tube", [k * 0.74, y + 0.45, 0], [0.34, 0.5, 0.34], g); } s.add("blob", [0, h + 0.12, 0], [0.4, 0.3, 0.4], 0xff7fa0, [0, 0, 0], { glow: 0.15 }); },
-  arch(s, r, c, p) { const g = p.ground[3], w = r.range(3, 6), h = r.range(3, 6), n = 9; for (let k = 0; k < n; k++) { const a = (k / (n - 1)) * Math.PI; s.add("blob", [Math.cos(a) * w, Math.sin(a) * h, 0], [2.3 - Math.sin(a) * 0.7, 2.1, 1.9], g, [0, k, a], { rough: 0.22, seed: k }); } },
+  arch(s, r, c, p) { const g = p.ground[3], w = 4.4, h = r.range(3.4, 5), n = 9; for (let k = 0; k < n; k++) { const a = (k / (n - 1)) * Math.PI; s.add("blob", [Math.cos(a) * w, Math.sin(a) * h, 0], [2.3 - Math.sin(a) * 0.7, 2.1, 1.9], g, [0, k, a], { rough: 0.22, seed: k }); } },
   dead(s, r, c) { const h = r.range(2.5, 4.5); s.add("taper", [0, h / 2, 0], [0.42, h, 0.42], c); for (let k = 0; k < 4; k++) { const a = k * 1.7, l = r.range(0.9, 1.7), y = h * (0.45 + k * 0.14); s.add("taper", [Math.cos(a) * l * 0.4, y + l * 0.3, Math.sin(a) * l * 0.4], [0.18, l, 0.18], c, [Math.sin(a) * 0.9, 0, -Math.cos(a) * 0.9]); s.add("gem", [Math.cos(a) * l * 0.75, y + l * 0.62, Math.sin(a) * l * 0.75], [0.26, 0.34, 0.26], 0xff8a3a, [0, 0, 0], { glow: 1.1 }); } },
   vent(s, r, c, p) { s.add("taper", [0, 0.5, 0], [2.2, 1.3, 2.2], p.ground[4], [0, r.next(), 0], { rough: 0.15 }); s.add("cyl", [0, 1.13, 0], [1.2, 0.1, 1.2], 0xff7a2a, [0, 0, 0], { glow: 1.6 }); },
   crystal(s, r, c) { const n = 3 + r.int(3); for (let k = 0; k < n; k++) { const h = r.range(0.9, 3.4) / (1 + k * 0.25), a = k * 1.9, q = k ? 0.45 : 0, t = k ? 0.4 : 0.05; s.add("hex", [Math.cos(a) * q * 1.4, h * 0.4, Math.sin(a) * q * 1.4], [h * 0.26, h, h * 0.26], c, [Math.sin(a) * t, a, -Math.cos(a) * t], { glow: 0.22, dark: 0.25 }); s.add("cone", [Math.cos(a) * (q * 1.4 + h * 0.6 * t), h * 0.98, Math.sin(a) * (q * 1.4 + h * 0.6 * t)], [h * 0.26, h * 0.26, h * 0.26], c, [Math.sin(a) * t, a, -Math.cos(a) * t], { glow: 0.4 }); } },
   mushroom(s, r, c) { const h = r.range(0.8, 5.5), w = h * r.range(0.55, 0.85) + 0.5; s.add("taper", [0, h / 2, 0], [h * 0.15 + 0.12, h, h * 0.15 + 0.12], 0xf4e6d0, [0, 0, r.range(-0.1, 0.1)]); s.add("dome", [0, h * 0.93, 0], [w, w * 0.75, w], c); s.add("cone", [0, h * 0.92, 0], [w * 0.97, 0.22, w * 0.97], 0xfff2dc, [3.14159, 0, 0], { glow: 0.12 }); for (let k = 0; k < 6; k++) { const a = k * 1.05 + r.next(), q = w * 0.33; s.add("ball", [Math.cos(a) * q, h * 0.93 + w * 0.27, Math.sin(a) * q], [w * 0.12, w * 0.09, w * 0.12], 0xfff6e6); } },
   coral(s, r, c) { const n = 3 + r.int(3); for (let k = 0; k < n; k++) { const a = k * 1.7 + r.next(), h = r.range(0.9, 2.8); s.add("tube", [Math.cos(a) * 0.4, h * 0.45, Math.sin(a) * 0.4], [0.3, h * 0.45, 0.3], c, [Math.sin(a) * 0.32, 0, -Math.cos(a) * 0.32], { dark: 0.25 }); s.add("ball", [Math.cos(a) * (0.4 + h * 0.28), h * 0.93, Math.sin(a) * (0.4 + h * 0.28)], [0.6, 0.5, 0.6], c, [0, 0, 0], { glow: 0.1 }); } }
 };
-const FAR = 170, NEAR = 62, SMALL = { grass: 1, bush: 0.5 };
+const FAR = 170, NEAR = 62, LOOKS = 4;
 export class Plants {
-  constructor(planet, scene) {
-    this.p = planet; this.group = new THREE.Group(); scene.add(this.group); this.cells = new Map(); this.key = ""; const r = new RNG(planet.seed ^ 0x31); this.kinds = []; const kinds = [...planet.plants, "grass"].filter((k, n) => !planet.bare || k !== "grass");
-    for (const kind of new Set(kinds)) { const set = []; for (let v = 0; v < 3; v++) { const s = new Shape(), c = kind === "grass" ? new THREE.Color(planet.ground[1]).lerp(new THREE.Color(planet.leaf[v]), 0.25).offsetHSL(0, 0.04, 0.1) : planet.leaf[v]; MAKE[kind](s, r, c, planet); const m = new THREE.InstancedMesh(s.geometry(), LEAFY, kind === "grass" ? 2600 : 700); m.count = 0; m.frustumCulled = false; m.castShadow = kind !== "grass"; m.receiveShadow = true; this.group.add(m); set.push(m); } this.kinds.push({ kind, set, small: SMALL[kind] || 0 }); }
-    this.weights = this.kinds.map((k) => (k.kind === "arch" ? 0.06 : k.kind === "grass" ? 0 : planet.plants.filter((x) => x === k.kind).length)); this.grid = Math.round(planet.R * 1.571 / 17);
+  constructor(planet, scene, flora) {
+    this.p = planet; this.flora = flora; this.group = new THREE.Group(); scene.add(this.group); this.blades = new Map(); this.key = ""; const r = new RNG(planet.seed ^ 0x31); this.kinds = {};
+    for (const kind of [...flora.kinds, ...(planet.bare ? [] : ["grass"])]) { const set = [], grass = kind === "grass", wide = FLORA[kind]?.wide; for (let v = 0; v < LOOKS; v++) { const s = new Shape(), leaf = planet.leaf[v % 3], c = grass ? new THREE.Color(planet.ground[1]).lerp(new THREE.Color(leaf), 0.25).offsetHSL(0, 0.04, 0.1) : v === 3 ? new THREE.Color(leaf).offsetHSL(0.03, 0, 0.05) : leaf; MAKE[kind](s, r, c, planet); if (wide) { let m = 0; for (let k = 0; k < s.pos.length; k += 3) m = Math.max(m, Math.hypot(s.pos[k], s.pos[k + 2])); if (m > wide) for (let k = 0; k < s.pos.length; k += 3) { s.pos[k] *= wide / m; s.pos[k + 2] *= wide / m; } } const m = new THREE.InstancedMesh(s.geometry(), LEAFY, grass ? 2200 : 700); m.count = 0; m.frustumCulled = false; m.castShadow = !grass; m.receiveShadow = true; this.group.add(m); set.push(m); } this.kinds[kind] = set; }
   }
-  cell(f, i, j) {
-    const id = f * 4e6 + i * 2000 + j; let c = this.cells.get(id); if (c) return c; c = []; const p = this.p, r = new RNG(hash3(f, i, j, p.seed)), G = this.grid, at = onFace(f, (i + 0.5) / G * 2 - 1, (j + 0.5) / G * 2 - 1), wood = hash3(i >> 2, j >> 2, f, p.seed) % 100 / 100; c.at = mul(at, p.R + p.height(at)); const n = Math.round((wood < 0.25 ? 1 : wood < 0.7 ? 3.5 : 7.5) * p.dense * (p.bare ? 0.4 : 1) * r.range(0.6, 1.4)), grass = p.bare ? 0 : Math.round(r.range(10, 26) * p.dense), g = this.kinds.findIndex((k) => k.kind === "grass");
-    for (let k = 0; k < n + grass; k++) {
-      const small = k >= n, d = onFace(f, (i + r.next()) / G * 2 - 1, (j + r.next()) / G * 2 - 1), h = p.height(d), kind = small ? g : r.weighted(this.weights), size = r.range(0.7, 1.35), spin = r.next() * 6.28, v = r.int(3); if (p.seaR && p.R + h < p.seaR + (small ? 1.6 : 1)) continue; if (p.ruins.some((q) => dot(q.d, d) > 0.995 && dist(q.d, d) * p.R < (small ? 13 : 36))) continue;
-      const e = onFace(f, (i + 0.5) / G * 2 - 1 + 0.002, (j + 0.5) / G * 2 - 1); if (Math.abs(p.height(norm([d[0] + e[0] * 0.002, d[1] + e[1] * 0.002, d[2] + e[2] * 0.002])) - h) > 1.3) continue;
-      const y = new THREE.Vector3(...d), x = new THREE.Vector3(...cross([0.31, 0.9, 0.21], d)).normalize().applyAxisAngle(y, spin), z = new THREE.Vector3().crossVectors(x, y), m = new THREE.Matrix4().makeBasis(x.multiplyScalar(size), y.clone().multiplyScalar(size), z.multiplyScalar(size)); m.setPosition(...mul(d, p.R + h - 0.08)); c.push({ kind, v, m, at: mul(d, p.R + h), size });
-    } this.cells.set(id, c); return c;
+  // Tufts of grass, kept off anything solid.
+  tufts(f, i, j, id) {
+    let c = this.blades.get(id); if (c) return c; c = []; const p = this.p, F = this.flora, r = new RNG(hash3(f, i, j, p.seed ^ 77)), n = Math.round(r.range(10, 26) * p.dense), stuff = F.around(f, i, j, 1).flatMap(([q]) => F.square(...q)).filter((o) => o.core); for (let k = 0; k < n; k++) { const d = F.spot(f, i + r.next(), j + r.next()), turn = r.next() * 6.28, size = r.range(0.7, 1.35) * Math.sqrt(F.scale), look = r.int(LOOKS); if (stuff.some((o) => dist(o.d, d) * p.R < o.core + 0.3)) continue; if (p.ruins.some((q) => dot(q.d, d) > 0.995 && dist(q.d, d) * p.R < 15)) continue; const h = p.height(d); if (p.seaR && p.R + h < p.seaR + 1.6) continue; const s = norm(cross([0.31, 0.9, 0.21], d)); c.push({ look, at: mul(d, p.R + h - 0.05), m: this.matrix(d, s, turn, size, mul(d, p.R + h - 0.05)) }); }
+    if (this.blades.size > 500) this.blades.clear(); this.blades.set(id, c); return c;
   }
-  // Nothing grows where the ship stands.
-  keep(p) { this.clear = p; this.key = ""; }
+  matrix(d, s, turn, size, at) { const y = new THREE.Vector3(...d), x = new THREE.Vector3(...s).applyAxisAngle(y, turn), z = new THREE.Vector3().crossVectors(x, y), m = new THREE.Matrix4().makeBasis(x.multiplyScalar(size), y.multiplyScalar(size), z.multiplyScalar(size)); return m.setPosition(...at); }
+  // One plant by itself, for when it has been knocked down.
+  one(o) { const m = new THREE.Mesh(this.kinds[o.kind][o.look].geometry, FELLED); m.scale.setScalar(o.size); m.castShadow = m.receiveShadow = true; return m; }
+  redo() { this.key = ""; }
   update(eye, budget = 3) {
-    const d = norm(eye), [f, u, v] = toFace(d), G = this.grid, ci = Math.floor((u + 1) / 2 * G), cj = Math.floor((v + 1) / 2 * G), alt = dist(eye, mul(d, this.p.R)); this.group.visible = alt < 420; if (!this.group.visible) return 0; const key = f + "," + ci + "," + cj; if (key === this.key && !this.left) return 0;
-    const n = Math.ceil(FAR / 17), end = performance.now() + budget; let left = 0; const live = []; for (let a = -n; a <= n; a++) for (let b = -n; b <= n; b++) { if (a * a + b * b > n * n) continue; const q = toFace(onFace(f, (ci + a + 0.5) / G * 2 - 1, (cj + b + 0.5) / G * 2 - 1)), i = Math.floor((q[1] + 1) / 2 * G), j = Math.floor((q[2] + 1) / 2 * G), id = q[0] * 4e6 + i * 2000 + j; if (!this.cells.has(id) && performance.now() > end) { left++; continue; } live.push([this.cell(q[0], i, j), a * a + b * b < (NEAR / 17) ** 2, id]); }
-    if (this.key === key && left && left === this.left) return left; this.left = left; this.key = key; const seen = new Set(); for (const k of this.kinds) for (const m of k.set) m.count = 0; for (const [c, near, id] of live) { if (seen.has(id)) continue; seen.add(id); for (const o of c) { const k = this.kinds[o.kind]; if ((k.small === 1 && !near) || (this.clear && dist(o.at, this.clear) < 6.5)) continue; const m = k.set[o.v]; if (m.count < m.instanceMatrix.count) m.setMatrixAt(m.count++, o.m); } }
-    for (const k of this.kinds) for (const m of k.set) { m.instanceMatrix.needsUpdate = true; m.visible = m.count > 0; } if (this.cells.size > 1500) this.cells = new Map([...this.cells].filter(([id]) => seen.has(id))); return left;
+    const F = this.flora, d = norm(eye), q0 = F.at(d), alt = dist(eye, mul(d, this.p.R)); this.group.visible = alt < 420; if (!this.group.visible) return 0; const key = q0.join() + "," + F.felled.size; if (key === this.key && !this.left) return 0;
+    const n = Math.ceil(FAR / 17), end = performance.now() + budget; let left = 0; const live = []; for (const [q, id, k] of F.around(...q0, n).sort((a, b) => a[2] - b[2])) { if (k > n * n) continue; const near = k < (NEAR / 17) ** 2 && this.kinds.grass; if ((!F.done.has(id) || (near && !this.blades.has(id))) && performance.now() > end) { left++; continue; } live.push([F.square(...q), near ? this.tufts(...q, id) : null]); }
+    if (this.key === key && left && left === this.left) return left; this.left = left; this.key = key; const put = (m, x) => { if (m.count < m.instanceMatrix.count) m.setMatrixAt(m.count++, x); }; for (const k in this.kinds) for (const m of this.kinds[k]) m.count = 0; for (const [c, g] of live) { for (const o of c) if (!F.felled.has(o.id)) put(this.kinds[o.kind][o.look], (o.m ||= this.matrix(o.d, o.s, o.turn, o.size, o.at))); if (g) for (const o of g) put(this.kinds.grass[o.look], o.m); }
+    for (const k in this.kinds) for (const m of this.kinds[k]) { m.instanceMatrix.needsUpdate = true; m.visible = m.count > 0; } return left;
   }
-  dispose() { this.group.removeFromParent(); for (const k of this.kinds) for (const m of k.set) { m.geometry.dispose(); m.dispose(); } }
+  dispose() { this.group.removeFromParent(); for (const k in this.kinds) for (const m of this.kinds[k]) { m.geometry.dispose(); m.dispose(); } }
 }

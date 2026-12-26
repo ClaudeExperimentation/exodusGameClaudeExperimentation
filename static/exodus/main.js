@@ -10,7 +10,7 @@ import { Sound } from "./audio.js";
 const $ = (id) => document.getElementById(id), stage = new Stage($("view")), input = new Input(stage.canvas), sound = new Sound(), hud = new Hud(), body = document.body; let game = null, playing = false, last = 0, begun = false;
 const options = (() => { try { return { volume: 0.7, speed: 1, ...JSON.parse(localStorage.getItem("exodus.options")) }; } catch { return { volume: 0.7, speed: 1 }; } })();
 const keep = () => { try { localStorage.setItem("exodus.options", JSON.stringify(options)); } catch {} };
-const tally = () => { const s = game.save; $("tally").textContent = s.ruins || s.kills ? `${Object.keys(s.seen).length} planets  ·  ${s.ruins} ruins  ·  ${s.kills} bots` : ""; };
+const tally = () => { const s = game.save; $("tally").textContent = s.ruins || s.kills ? `${Object.keys(s.seen).length} planets  ·  ${s.ruins} ruins  ·  ${s.kills} beaten` : ""; };
 function play() { if (!game) return; playing = true; body.className = "play"; input.on = true; input.lock(); sound.start(); if (!begun) { begun = true; game.time = 0; game.greet(); } }
 function rest() { if (!playing) return; playing = false; input.on = false; body.className = "rest"; $("go").textContent = "Continue"; tally(); game.store(); sound.state({ air: 0, engine: 0, jet: 0, fight: 0 }); }
 input.onfree = rest; $("go").onclick = play; document.addEventListener("visibilitychange", () => { if (document.hidden) rest(); });
@@ -22,4 +22,6 @@ let angle = 0.5; function drift(dt) { angle += dt * 0.05; game.drift(Math.min(dt
 
 try {
   const [hero, bot] = await Promise.all([Hero.load(new URL("../assets/", import.meta.url).href), fetch(new URL("models/bot.json", import.meta.url)).then((r) => r.json()), document.fonts.load("700 16px Rajdhani")]); const save = load(); game = new Game({ stage, input, sound, hud, hero, weights: decodeWeights(bot.weights), save: save || { seed: (crypto.getRandomValues(new Uint32Array(1))[0] >>> 1) + 1 } }); window.exodus = game; $("go").textContent = save?.ruins ? "Continue" : "Play"; tally(); body.className = "title"; last = performance.now(); requestAnimationFrame(frame);
+  // The physics engine is large, so it loads while you look at the title.
+  import("../vendor/rapier/rapier.js").then(async ({ default: R }) => { await R.init(); game.engine(R); }).catch((e) => console.warn("No physics:", e));
 } catch (e) { console.error(e); $("go").textContent = "Could not start"; $("tally").textContent = /webgl/i.test(e.message) ? "This browser needs WebGL 2." : "Reload the page to try again."; }

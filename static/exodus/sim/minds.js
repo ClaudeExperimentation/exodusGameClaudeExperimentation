@@ -33,7 +33,7 @@ const len3 = (a) => Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]);
 export function observe(b, me, s) {
   const you = b.player, W = s.W, h = b.habits.guess(); return [s.d / 20 - 1, (s.d - W.range) / 12, s.ready ? 1 : 0, clamp(me.rest, 0, 2) / 2, s.clear ? 1 : 0, s.token ? 1 : 0, s.danger, s.danger * s.from, s.facing, s.vside / 9, s.vfwd / 9, you.dashT > 0 ? 1 : 0, you.air > 0.5 ? 1 : 0, you.hp / you.maxHp, you.shield / Math.max(1, you.maxShield), me.hp / me.maxHp, clamp(s.friends / 4, 0, 1), clamp(s.near / 10, 0, 1), W.melee ? 1 : 0, W.arc ? 1 : 0, clamp((W.speed || 0) / 60, 0, 2), me.part === "shield" ? 1 : 0, me.dash > 0 ? 1 : 0, dot(me.v, s.side) / 7, h[0] - h[2], h[1], me.size - 1].map((x) => clamp(x, -3, 3));
 }
-export function allowed(me, s) { const shoot = s.ready && s.clear && s.token && (s.W.melee ? s.d < 7 : s.d < s.W.range * 1.9); return [1, 1, 1, 1, shoot ? 1 : 0, shoot && !s.W.melee ? 1 : 0, me.part === "shield" ? 1 : 0, me.dash <= 0 ? 1 : 0, me.dash <= 0 && me.legs !== "treads" ? 1 : 0]; }
+export function allowed(me, s) { const shoot = s.ready && s.clear && s.token && (s.W.melee ? s.d < (s.W.reach || 7) : s.d < s.W.range * 1.9); return [1, 1, 1, 1, shoot ? 1 : 0, shoot && !s.W.melee ? 1 : 0, me.part === "shield" ? 1 : 0, me.dash <= 0 ? 1 : 0, me.dash <= 0 && me.legs !== "treads" ? 1 : 0]; }
 
 // Markov rows: after this move, how likely each next move is.
 const DICE = [

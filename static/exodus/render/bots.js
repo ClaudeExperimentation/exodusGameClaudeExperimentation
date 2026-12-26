@@ -3,6 +3,7 @@
 import * as THREE from "three";
 import { add, cross, dot, len, flat, mul, norm } from "../sim/vec.js";
 import { MINDS } from "../sim/foes.js";
+import { Legs } from "./legs.js";
 import { metal, Shape } from "./shapes.js";
 
 const COATS = [[0xf2f4f6, 0xff6b4a], [0xffb02e, 0x33405c], [0xe8483f, 0xf6ead8], [0x35b8b0, 0xfff0d0], [0x4a5fd0, 0xffd35c], [0x8a55c8, 0x9ff0e0], [0x46505e, 0xff8a3a], [0x86c24a, 0x2f4a4a]], JOINT = 0x39424f, DARK = 0x232a34;
@@ -14,8 +15,8 @@ const GUNS = {
   blade: (s, c) => s.add("soft", [0, 0, 0.05], [0.24, 0.24, 0.36], c).add("pyr", [0, 0, 0.8], [0.32, 1.3, 0.07], 0xfff0d0, [1.57, 0, 0], { glow: 0.8 })
 };
 export class BotView {
-  constructor(f) {
-    this.f = f; this.flash = { value: new THREE.Color(0) }; this.mat = metal(this.flash); this.root = new THREE.Group(); this.hips = new THREE.Group(); this.root.add(this.hips); const L = f.look, z = f.size, [A, B] = f.captain ? [0x2b2f3f, 0xffc23d] : COATS[Math.floor(L.tone * COATS.length)], eye = MINDS[f.mind].eye; this.eye = eye; this.phase = L.tone * 9; this.legs = []; this.guns = []; this.t = L.tone * 20;
+  constructor(f, place) {
+    this.f = f; this.place = place; this.flash = { value: new THREE.Color(0) }; this.mat = metal(this.flash); this.root = new THREE.Group(); this.hips = new THREE.Group(); this.root.add(this.hips); const L = f.look, z = f.size, [A, B] = f.captain ? [0x2b2f3f, 0xffc23d] : COATS[Math.floor(L.tone * COATS.length)], eye = MINDS[f.mind].eye; this.eye = eye; this.phase = L.tone * 9; this.legs = []; this.guns = []; this.t = L.tone * 20;
     const b = new Shape(), big = f.frame === "brute"; this.stand = { biped: 0.62, spider: 0.62, wheel: 0.52, treads: 0.5, hover: 0.28 }[f.legs];
     if (L.shell === 0) { b.add("soft", [0, 0.34, 0], [0.88, 0.66, 0.66], A, [0, 0, 0], { smooth: false }).add("soft", [0, 0.3, 0.3], [0.52, 0.36, 0.16], B); }
     else if (L.shell === 1) { b.add("orb", [0, 0.34, 0], [0.9, 0.78, 0.82], A, [0, 0, 0], { smooth: true }).add("ring", [0, 0.32, 0], [0.92, 0.84, 0.8], B, [1.57, 0, 0], { smooth: true }); }
@@ -35,20 +36,23 @@ export class BotView {
     this.aim = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1, 5, 1, true).rotateX(1.5708).translate(0, 0, 0.5), new THREE.MeshBasicMaterial({ color: 0xff4a4a, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false })); this.aim.visible = false;
   }
   makeLegs(B) {
-    const f = this.f, seg = (l, w, foot) => { const s = new Shape(); s.add("ball", [0, 0, 0], [w * 1.5, w * 1.5, w * 1.5], JOINT).add("tube", [0, -l / 2, 0], [w, l * 0.36, w], foot ? B : JOINT); if (foot) s.add("soft", [0, -l, 0.06], [0.24, 0.12, 0.36], JOINT); return mesh(s, this.mat); };
-    if (f.legs === "biped") for (const k of [-1, 1]) { const g = new THREE.Group(), a = seg(0.3, 0.15), b = seg(0.32, 0.17, true); b.position.y = -0.3; g.add(a); a.add(b); g.position.set(k * 0.24, 0.05, 0); this.hips.add(g); this.legs.push({ g, a, b, k }); }
-    else if (f.legs === "spider") for (let n = 0; n < 6; n++) { const k = n % 2 ? 1 : -1, g = new THREE.Group(), s = new Shape(); s.add("tube", [0.34, 0.14, 0], [0.13, 0.3, 0.13], JOINT, [0, 0, -1.15]).add("ball", [0.66, 0.26, 0], [0.2, 0.2, 0.2], B).add("cone", [0.86, -0.18, 0], [0.17, 0.98, 0.17], JOINT, [0, 0, 3.55]); g.add(mesh(s, this.mat)); g.position.set(k * 0.24, 0.1, ((n >> 1) - 1) * 0.3); g.rotation.y = (k > 0 ? 0 : Math.PI) + k * (1 - (n >> 1)) * 0.65; this.hips.add(g); this.legs.push({ g, k, n, y: g.rotation.y }); }
-    else if (f.legs === "wheel") { const s = new Shape(), g = new THREE.Group(); s.add("cyl", [0, 0, 0], [0.92, 0.32, 0.92], DARK, [0, 0, 1.57]).add("cyl", [0, 0, 0], [0.56, 0.36, 0.56], B, [0, 0, 1.57]); for (let n = 0; n < 8; n++) s.add("box", [0, Math.cos(n * 0.785) * 0.46, Math.sin(n * 0.785) * 0.46], [0.34, 0.07, 0.12], JOINT, [n * 0.785, 0, 0]); this.wheel = mesh(s, this.mat); this.wheel.position.y = -0.06; g.add(this.wheel); this.hips.add(g); }
+    const f = this.f, y = this.stand, bone = (s, l, w, end) => { s.add("ball", [0, 0, 0], [w * 1.5, w * 1.5, w * 1.5], JOINT); if (f.legs === "spider" && end) s.add("cone", [0, -l / 2, 0], [w * 1.7, l, w * 1.7], B, [3.1416, 0, 0]); else s.add("tube", [0, -l / 2, 0], [w, l * 0.34, w], end ? B : JOINT); if (end && f.legs === "biped") s.add("soft", [0, -l + 0.05, 0.05], [0.22, 0.12, 0.34], JOINT); }, list = [];
+    if (f.legs === "biped") for (const k of [-1, 1]) list.push({ hip: [k * 0.24, y + 0.06, 0], foot: [k * 0.25, 0.01, 0.02], a: 0.35, b: 0.38, w: 0.17, pole: [0, 0, 1], set: k > 0 ? 0 : 1 }); else if (f.legs === "spider") for (let n = 0; n < 6; n++) { const k = n % 2 ? 1 : -1, e = (n >> 1) - 1; list.push({ hip: [k * 0.3, y + 0.1, e * 0.26], foot: [k * 1.02, 0, e * 0.72], a: 0.52, b: 0.86, w: 0.12, pole: [k * 0.3, 1, 0], set: (k > 0) === (e === 0) ? 0 : 1 }); }
+    if (list.length) this.walk = new Legs(this.root, list, this.mat, JOINT, JOINT, bone);
+    if (list.length) return;
+    if (f.legs === "wheel") { const s = new Shape(), g = new THREE.Group(); s.add("cyl", [0, 0, 0], [0.92, 0.32, 0.92], DARK, [0, 0, 1.57]).add("cyl", [0, 0, 0], [0.56, 0.36, 0.56], B, [0, 0, 1.57]); for (let n = 0; n < 8; n++) s.add("box", [0, Math.cos(n * 0.785) * 0.46, Math.sin(n * 0.785) * 0.46], [0.34, 0.07, 0.12], JOINT, [n * 0.785, 0, 0]); this.wheel = mesh(s, this.mat); this.wheel.position.y = -0.06; g.add(this.wheel); this.hips.add(g); }
     else if (f.legs === "treads") { const s = new Shape(); for (const k of [-1, 1]) { s.add("soft", [k * 0.5, -0.24, 0], [0.32, 0.5, 1.15], DARK).add("cyl", [k * 0.68, -0.24, 0.28], [0.3, 0.05, 0.3], B, [0, 0, 1.57]).add("cyl", [k * 0.68, -0.24, -0.28], [0.3, 0.05, 0.3], B, [0, 0, 1.57]); } this.hips.add(mesh(s, this.mat)); }
     else { const s = new Shape(); s.add("dome", [0, 0.02, 0], [0.62, 0.42, 0.62], JOINT, [3.1416, 0, 0]).add("ball", [0, -0.17, 0], [0.3, 0.14, 0.3], 0x7fe0ff, [0, 0, 0], { glow: 1.9 }); this.hips.add(mesh(s, this.mat)); for (const k of [-1, 1]) { const w = new Shape(), g = new THREE.Group(); w.add("soft", [k * 0.42, 0, 0], [0.6, 0.06, 0.36], B); g.add(mesh(w, this.mat)); g.position.set(k * 0.38, 0.3, -0.15); this.hips.add(g); this.legs.push({ g, k, wing: true }); } }
   }
-  update(dt, cam) {
+  // Put a foot on whatever is under it.
+  tread(p) { const l = p.length(), up = [p.x / l, p.y / l, p.z / l], h = this.place.alt(add([p.x, p.y, p.z], up, 0.8), {}) - 0.8; p.set(p.x - up[0] * h, p.y - up[1] * h, p.z - up[2] * h); }
+  update(dt) {
     const f = this.f, up = f.up, v = flat(f.v, up), sp = len(v), fw = dot(v, f.face); this.t += dt; const Z = new THREE.Vector3(...f.face), Y = new THREE.Vector3(...up), X = new THREE.Vector3().crossVectors(Y, Z).normalize(); Z.crossVectors(X, Y); this.root.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z)); const at = add(f.p, up, (f.lift || 0) + (f.lift ? Math.sin(this.t * 2.2) * 0.14 : 0)); this.root.position.set(...at);
     this.phase += dt * (sp > 0.4 ? 3 + sp * 1.35 / f.size ** 0.5 : 0); const go = Math.min(1, sp / 4), air = f.air > 0.4 && !f.lift ? 1 : 0, bob = Math.abs(Math.sin(this.phase)) * 0.07 * go, wind = f.shot ? Math.min(1, f.shot.t / Math.max(0.01, f.shot.wind)) : 0, kick = Math.max(0, 1 - (this.t - (this.shotAt || -9)) * 6);
     this.hips.position.y = this.stand + bob + Math.sin(this.t * 2.4) * 0.018 - (f.shot ? 0.07 * wind : 0); this.hips.rotation.set(Math.max(-0.35, Math.min(0.35, fw * 0.035)) + (f.dashT > 0 ? 0.4 : 0) - kick * 0.12, 0, Math.sin(this.phase) * 0.05 * go - dot(v, cross(up, f.face)) * 0.02);
     this.head.rotation.y = f.awake ? 0 : Math.sin(this.t * 0.7) * 0.7; this.head.rotation.x = f.awake ? -0.03 : 0.12;
     this.guns.forEach((g, k) => { const mine = !f.second || k === (f.gun || 0), blade = f.weapon === "blade"; g.rotation.x = mine && f.awake ? (blade ? (f.shot?.lock ? 0.9 : -wind * 1.7) : -kick * 0.4) : 0.7; g.rotation.z = 0; g.position.z = -kick * 0.12 * (mine ? 1 : 0); }); if (this.arm) this.arm.rotation.x = Math.sin(this.phase) * 0.6 * go - air;
-    for (const l of this.legs) { if (l.wing) l.g.rotation.z = l.k * (0.12 + Math.sin(this.t * 9) * 0.1); else if (l.n !== undefined) { const a = this.phase * 1.2 + (l.n % 2 ? 0 : Math.PI) + (l.n >> 1) * 2; l.g.rotation.y = l.y + Math.sin(a) * 0.32 * go; l.g.rotation.z = Math.max(0, Math.cos(a)) * 0.35 * go + air * 0.4; } else { const a = this.phase + (l.k > 0 ? Math.PI : 0); l.a.rotation.x = air ? -0.7 : -Math.sin(a) * 0.75 * go; l.b.rotation.x = air ? 1.1 : Math.max(0, Math.cos(a)) * 1.1 * go; } } if (this.wheel) this.wheel.rotation.x += fw * dt / 0.45 / f.size;
+    this.walk?.update(dt, { ground: (p) => this.tread(p), v: new THREE.Vector3(...v), lift: this.hips.position.y - this.stand, air, size: f.size }); for (const l of this.legs) { if (l.wing) l.g.rotation.z = l.k * (0.12 + Math.sin(this.t * 9) * 0.1); } if (this.wheel) this.wheel.rotation.x += fw * dt / 0.45 / f.size;
     if (this.shield) { const on = f.guard > 0; this.shield.visible = on || !f.awake; this.shield.material.opacity = on ? 0.45 + Math.sin(this.t * 30) * 0.05 : 0.12; } const e = Math.max(0, 1 - f.flash * 9); this.flash.value.setScalar(e * 0.7).addScalar(0); if (f.shot && !f.shot.n) { const k = wind * wind * 0.35; this.flash.value.r += k; this.flash.value.g += k * 0.25; }
   }
   fired() { this.shotAt = this.t; }
