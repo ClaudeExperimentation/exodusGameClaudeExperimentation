@@ -23,3 +23,5 @@ const lit = (sway, flash) => { const f = (s) => { if (flash) s.uniforms.flash = 
 export const MATTE = hazy(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 }), lit(0));
 export const LEAFY = hazy(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), lit("1."));
 export const metal = (flash) => hazy(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38, metalness: 0.15 }), lit(0, flash));
+// A plant that has come down is one mesh, and no longer sways.
+export const FELLED = hazy(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), lit(0));

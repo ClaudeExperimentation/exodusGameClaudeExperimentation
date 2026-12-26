@@ -2,13 +2,10 @@
 // you, so there are metre-wide facets underfoot and a whole world from space.
 import * as THREE from "three";
 import { add, dist, dot, mix, mul, norm, smooth } from "../sim/vec.js";
-import { noise3 } from "../sim/universe.js";
+import { noise3, onFace } from "../sim/universe.js";
 import { hazy, shared, SKY } from "./light.js";
 
-const N = 20, AX = [[[1, 0, 0], [0, 1, 0], [0, 0, 1]], [[-1, 0, 0], [0, 0, 1], [0, 1, 0]], [[0, 1, 0], [0, 0, 1], [1, 0, 0]], [[0, -1, 0], [1, 0, 0], [0, 0, 1]], [[0, 0, 1], [1, 0, 0], [0, 1, 0]], [[0, 0, -1], [0, 1, 0], [1, 0, 0]]];
-export const onFace = (f, u, v) => { const a = Math.tan(u * 0.785398), b = Math.tan(v * 0.785398), [n, s, t] = AX[f]; return norm([n[0] + s[0] * a + t[0] * b, n[1] + s[1] * a + t[1] * b, n[2] + s[2] * a + t[2] * b]); };
-export function toFace(d) { let f = 0, m = -2; for (let k = 0; k < 6; k++) { const x = dot(d, AX[k][0]); if (x > m) { m = x; f = k; } } return [f, Math.atan(dot(d, AX[f][1]) / m) / 0.785398, Math.atan(dot(d, AX[f][2]) / m) / 0.785398]; }
-
+export const N = 20;
 // One index list for all squares, with a skirt that hides cracks.
 const index = []; { const w = N + 1, id = (x, y) => y * w + x; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const a = id(x, y), b = id(x + 1, y), c = id(x, y + 1), d = id(x + 1, y + 1); if ((x + y) & 1) index.push(a, b, d, a, d, c); else index.push(a, b, c, b, d, c); } const rim = []; for (let x = 0; x < N; x++) rim.push(id(x, 0)); for (let y = 0; y < N; y++) rim.push(id(N, y)); for (let x = N; x > 0; x--) rim.push(id(x, N)); for (let y = N; y > 0; y--) rim.push(id(0, y)); const s = w * w; rim.forEach((a, k) => { const n = (k + 1) % rim.length; index.push(a, s + k, rim[n], rim[n], s + k, s + n); }); index.rim = rim; }
 const SKIRT = new THREE.BufferAttribute(new Float32Array((N + 1) ** 2 + N * 4).fill(1, (N + 1) ** 2), 1);
@@ -36,7 +33,7 @@ export class Ground {
   constructor(planet) {
     this.p = planet; this.group = new THREE.Group(); this.nodes = new Map(); this.queue = []; this.c = planet.ground.map((x) => new THREE.Color(x)); this.live = 0;
     if (planet.seaR) { this.sea = seaShader(planet.lava); this.sea.uniforms.color.value.set(planet.sea); }
-    this.roots = [0, 1, 2, 3, 4, 5].map((f) => this.node(f, -1, -1, 2, 0)); for (const r of this.roots) this.build(r); this.deep = Math.max(4, Math.round(Math.log2(planet.R * 1.571 / (N * 1.35))));
+    this.roots = [0, 1, 2, 3, 4, 5].map((f) => this.node(f, -1, -1, 2, 0)); for (const r of this.roots) this.build(r); this.deep = planet.deep;
   }
   node(f, u, v, s, depth) { const d = onFace(f, u + s / 2, v + s / 2); return { f, u, v, s, depth, d, size: s * this.p.R * 0.785, at: mul(d, this.p.R + this.p.raw(d)), kids: null, mesh: null }; }
   build(n) {
@@ -54,6 +51,8 @@ export class Ground {
     const m = (n.mesh = new THREE.Mesh(g, EARTH)); m.position.set(...o); m.receiveShadow = true; m.castShadow = n.depth >= 4; m.visible = false; this.group.add(m);
     if (this.sea && low < level + 0.6) { const s = new THREE.BufferGeometry(); s.setAttribute("position", new THREE.BufferAttribute(sea, 3)); s.setAttribute("depth", new THREE.BufferAttribute(depth, 1)); s.setIndex(SEA); s.boundingSphere = g.boundingSphere; const q = new THREE.Mesh(s, this.sea); q.onBeforeRender = noop; q.renderOrder = 2; m.add(q); }
   }
+  // The finest square at i, j as plain points, if it has been built.
+  tile(f, i, j) { let n = this.roots[f]; for (let k = this.deep - 1; k >= 0 && n; k--) n = n.kids?.[((i >> k) & 1) + 2 * ((j >> k) & 1)]; if (!n?.mesh) return null; const p = n.mesh.geometry.attributes.position.array, w = (N + 1) ** 2 * 3, out = new Float32Array(w); for (let k = 0; k < w; k++) out[k] = p[k] + n.at[k % 3]; return out; }
   drop(n) { if (n.kids) { for (const k of n.kids) this.drop(k); n.kids = null; } if (n.mesh) { this.group.remove(n.mesh); for (const c of n.mesh.children) c.geometry.dispose(); n.mesh.geometry.dispose(); n.mesh = null; } }
   // Pick squares for an eye position. Work is limited, so frames stay smooth.
   update(eye, budget = 5) {

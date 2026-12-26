@@ -14,9 +14,31 @@ Drawing uses a cube projected onto the sphere, with each face split into a quadt
 
 The planet you're nearest is always at the origin. When another becomes nearer, everything shifts to it. This keeps 32-bit positions exact however far you travel.
 
+## Physics
+
+Rapier, a rigid body engine written in Rust, moves everything loose (`sim/physics.js`). It has no idea of a planet, so gravity is applied by hand towards the middle. The ground it uses is the very triangles that are drawn, taken from the renderer in squares of about 27 m around whatever is moving. It loads while the title is on show, and the game runs without it if it can't.
+
+People, bots and animals are moved by the fight's own rules, which keeps the controls tight and the trainer fast. They appear in the physics as solid shapes that push things but aren't pushed. Things that hit a bot hard enough hurt it.
+
+The ship keeps its momentum. Air stops a sideways slide quickly, and space hardly does. A planet's pull falls with the square of distance, and speed along the nose gives lift.
+
+## Nothing overlaps
+
+- **Plants** (`sim/flora.js`): every candidate has a random rank and the room it needs. It grows only if nothing of higher rank is too close. The answer doesn't depend on the order in which places are visited.
+- **Ruins** (`sim/place.js`): pieces are tested against each other as they are placed, and one that would cut into another is left out.
+- **Bodies:** bots, animals and you are pushed apart every step, and off walls, trunks, rocks and the ship.
+- **Feet:** legs are solved with two bones and a knee. A foot stays where it was planted until the body has moved on, then steps to the real ground.
+- **Camera:** it moves in when a wall, a hill or leaves come between.
+
+The tests check each of the first three.
+
+## Life
+
+A planet's species follow from its seed (`sim/aliens.js`): a body plan, proportions, eyes, horns, back, tail, colours from the planet's own palette, and an attack. Hunters use the same rules and minds as bots, so a pack can be led by one that learns your habits.
+
 ## Look
 
-Flat facets, few colours, clear light. Each kind of planet has a hand-picked palette, shifted slightly per planet. Distant ground fades into the exact colour of the sky behind it, because both come from one function (`render/light.js`). The sun is nudged so that it is never below the horizon where you stand. If frames run late, the picture is drawn with fewer pixels.
+Flat facets, few colours, clear light. Each kind of planet has a hand-picked palette, shifted slightly per planet. Distant ground fades into the exact colour of the sky behind it, because both come from one function (`render/light.js`). The sun is nudged so that it is never below the horizon where you stand. Corners and the ground under things are darkened from the depth picture alone (ambient occlusion). If frames run late, the picture is drawn with fewer pixels.
 
 ## Fighting
 

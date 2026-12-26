@@ -1,8 +1,8 @@
 # EXODUS
 
-Explore endless planets, search their ruins, fight squads of bots, and fly on.
+Explore endless planets, search their ruins and nests, fight bots and aliens, and fly on.
 
-You land on a planet. Beams of light mark its ruins. Each ruin is guarded, and holds a power core that improves your gear and fuels the ship. Take off, point at any planet in the sky, and go. There is no loading, no menu and no end.
+You land on a planet. Beams of light mark its ruins and nests. Each is guarded, and holds a power core that improves your gear and fuels the ship. Take off, point at any planet in the sky, and go. There is no loading, no menu and no end.
 
 EXODUS began as a term project for CMU's 15-112 that tested how far Markov chains could go as opponents. That version is still here, at `/classic`.
 
@@ -21,9 +21,12 @@ Phones and tablets get a thumb stick and buttons, and shoot by themselves when t
 ## What's in it
 
 - **Endless planets.** Nine kinds, from meadows to lava fields, each with its own size, colours, plants, seas and gravity. You can walk all the way round one.
-- **Ruins** in five layouts, with walls to hide behind and platforms to stand on.
+- **Planets with a twist.** Some have low or heavy gravity, giant plants, meteor showers, endless night, or far more life.
+- **Ruins** in six layouts, from stone rings to roofed temples, with walls to hide behind and crates to climb.
+- **Aliens.** Every living planet has four species of its own, grown from its seed. Grazers wander in herds and run from you. Hunters roam in packs and guard nests, some with a queen.
+- **Real physics.** Crates, barrels, stones, falling trees and the pieces of beaten bots have weight, friction and spin. Barrels explode and set each other off. Your ship has momentum, and planets pull on it.
 - **Bots built from parts.** Five bodies, five ways of moving, seven weapons, six special parts and four tempers. They come in squads, and some squads have a captain.
-- **Five kinds of mind.** A bot's eye shows which one it has.
+- **Five kinds of mind**, shared by bots and hunters. The eye shows which one it is.
 
 | Eye | Mind |
 | --- | --- |
@@ -92,4 +95,4 @@ node training/balance.mjs
 
 The astronaut is from Quaternius's Ultimate Space Kit (CC0). Models in the original game are from Quaternius's kits and RobotExpressive by Tomás Laulhé, modified by Don McCurdy (CC0). Sources are listed in [citations](citations) and [static/assets/exemptions](static/assets/exemptions).
 
-three.js is included under the MIT licence. The Orbitron and Rajdhani typefaces are under the SIL Open Font License. The planets, plants, ruins, bots, ship, music and sound effects are made by code in this repository.
+three.js is included under the MIT licence, and the Rapier physics engine under the Apache 2.0 licence. The Orbitron and Rajdhani typefaces are under the SIL Open Font License. The planets, plants, aliens, ruins, bots, ship, music and sound effects are made by code in this repository.
