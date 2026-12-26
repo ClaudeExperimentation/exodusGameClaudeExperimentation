@@ -64,7 +64,9 @@ The campaign also runs from any static file host that serves the `static` folder
 
 Import this repository at https://vercel.com/new and deploy. `vercel.json` holds all the settings. Vercel serves the new game as static files, and every later push to `main` updates it.
 
-This hosts the campaign, sparring and Vesper's written replies. It does not host the original game, the shared Chorus model or a server chat model, which need `main.py`. The Echo and Overseer still learn from each player on their own device.
+This hosts the campaign, sparring and Vesper's written replies. It does not host the original game or a server chat model, which need `main.py`.
+
+To let the Chorus learn from everyone, connect a Neon Postgres database to the project with the variable prefix `CHORUS`, so that `CHORUS_DATABASE_URL` is set, and deploy again. The tables are created on first use. Without a database the Chorus keeps the weights it shipped with, and the option to teach it is turned off.
 
 ## Tests
 
@@ -80,6 +82,12 @@ python -m tests.test_services
 
 ```bash
 node --test tests/engine.test.mjs
+```
+
+The shared model on Vercel has its own test. It needs Postgres installed and `pip install "psycopg[binary]"`.
+
+```bash
+python -m tests.test_shared_chorus
 ```
 
 ## Train the opponents
@@ -103,7 +111,7 @@ The last one reports how often simulated players beat each guardian.
 ## How it's built
 
 - **New game:** `static/exodus/`, plain JavaScript modules with no build step. [DESIGN.md](DESIGN.md) explains the design and lists the papers behind it.
-- **Server:** `main.py`, with `federated.py` and `chat.py`.
+- **Server:** `main.py`, with `federated.py` and `chat.py`. On Vercel, `api/fed/` and `shared_chorus.py` take its place for the shared model.
 - **Original game:** `game.py`, `fighter.py`, `combat.py`, `enemies/`, and the files directly in `static/`.
 
 ## Credits

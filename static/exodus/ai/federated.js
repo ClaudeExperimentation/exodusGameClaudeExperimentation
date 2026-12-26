@@ -4,11 +4,14 @@ import { PlayerModel, privatise } from "./player_model.js";
 import { decodeWeights, encodeWeights } from "./net.js";
 import { RNG } from "../sim/rng.js";
 
+// A shared model that is damaged must not stop the game from starting.
+const usable = (m) => { try { const w = decodeWeights(m.weights); return w.length === new PlayerModel().net.count && w.every(Number.isFinite); } catch { return false; } };
+
 export class FederatedClient {
   constructor(storage) { this.storage = storage; this.global = null; this.local = null; this.round = 0; this.live = false; this.players = 0; this.seen = 0; }
   async load() {
     let data = null;
-    try { const r = await fetch("/api/fed/model"); if (r.ok) { data = await r.json(); this.live = true; } } catch {}
+    try { const r = await fetch("/api/fed/model"); if (r.ok) { const m = await r.json(); if (usable(m)) { data = m; this.live = true; } } } catch {}
     if (!data?.weights) data = await (await fetch(new URL("../models/chorus.json", import.meta.url))).json();
     this.global = new PlayerModel(decodeWeights(data.weights)); this.round = data.round || 0; this.players = data.updates || 0;
     let own = null; try { own = JSON.parse(this.storage.getItem("exodus.habits") || "null"); } catch {}
