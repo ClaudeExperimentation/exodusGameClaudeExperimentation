@@ -15,7 +15,7 @@ try { const m = load("revenant"); pilot = new MLP(m.sizes, decodeWeights(m.weigh
 try { crowd = new PlayerModel(decodeWeights(load("chorus").weights)); } catch {}
 const make = {
   scout: () => new P.DeterministicPolicy(), sentinel: (s) => new P.MarkovPolicy(s), overseer: (s) => new P.AdaptivePolicy(s),
-  arbiter: (s) => new P.RegretPolicy(s), revenant: (s) => new P.NeuralPolicy(pilot, s), echo: (s) => new P.EchoPolicy(crowd, s),
+  arbiter: (s) => new P.RegretPolicy(s), revenant: (s) => new P.NeuralPolicy(pilot, s), echo: (s) => new P.EchoPolicy(crowd, pilot, s),
   chorus: (s) => new P.ChorusPolicy(crowd, pilot, s), persona: (s) => new PersonaPolicy(s)
 };
 const [a, b, count = 100] = process.argv.slice(2), rng = new RNG(3);

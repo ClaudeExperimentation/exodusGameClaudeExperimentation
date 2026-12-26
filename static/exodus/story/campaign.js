@@ -16,9 +16,9 @@ export function timeRate(r, a = SPIN) {
 export const orbitRadius = (r) => 1.0024 + Math.pow(Math.max(0, r - 1.12), 1.6) * 0.42;
 
 export const DIFFICULTY = {
-  story: { name: "Story", enemy: 0.72, hp: 0.8, delay: 17, slip: 0.28, text: "Gentle enemies. For the plot." },
-  standard: { name: "Standard", enemy: 0.92, hp: 0.95, delay: 13, slip: 0.12, text: "A fair fight that expects you to block." },
-  relentless: { name: "Relentless", enemy: 1.1, hp: 1.15, delay: 9, slip: 0, text: "The guardians as they were built." }
+  story: { name: "Story", enemy: 0.62, hp: 0.72, delay: 17, slip: 0.28, text: "Gentle enemies. For the plot." },
+  standard: { name: "Standard", enemy: 0.82, hp: 0.9, delay: 13, slip: 0.14, text: "A fair fight that expects you to block." },
+  relentless: { name: "Relentless", enemy: 1, hp: 1.05, delay: 9, slip: 0, text: "The guardians as they were built." }
 };
 
 const NAMES = ["Petrel", "Ostinato", "Second Harvest", "Kestrel", "Low Tide", "Anselm", "Marigold", "Plumb Line", "Tern", "Aphelion", "Good Neighbour", "Quillon", "Saltmarsh", "Ember Day", "Tamarisk", "Wren", "Candlewick", "Long Division"];

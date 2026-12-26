@@ -243,12 +243,21 @@ export class NeuralPolicy {
   }
 }
 
-// Level 6. Your own habits, played back at you. The network is the one your
-// browser has been fitting to your fights.
-export class EchoPolicy extends NeuralPolicy {
-  constructor(playerModel, seed = 1) {
-    super(playerModel.net, seed, 0.6);
-    this.insight.title = "What you would do here";
+// Level 6. Your own habits, with better judgement. The first network is the one
+// your browser has been fitting to your fights. Multiplying it by the self-play
+// network keeps what you like to do and drops the times it was a mistake.
+export class EchoPolicy {
+  constructor(playerModel, pilot, seed = 1, judgement = 0.6) {
+    this.model = playerModel; this.pilot = pilot; this.rng = new RNG(seed); this.judgement = judgement;
+    this.q = new Float32Array(N_ACTIONS); this.p = new Float32Array(N_ACTIONS);
+    this.insight = { kind: "bars", title: "What you would do here", labels: ACTIONS, values: [] };
+  }
+  choose(w, i) {
+    const x = observe(w, i), mask = actionMask(w.f[i]), k = this.judgement;
+    softmax(this.model.net.forward(x), mask, this.q); softmax(this.pilot.forward(x), mask, this.p);
+    this.insight = { ...this.insight, values: Array.from(this.q) };
+    for (let a = 0; a < N_ACTIONS; a++) this.p[a] = mask[a] ? (this.q[a] + 1e-4) ** (1 - k) * (this.p[a] + 1e-5) ** k : 0;
+    return this.rng.weighted(this.p);
   }
 }
 

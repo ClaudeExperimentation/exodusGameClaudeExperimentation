@@ -13,7 +13,7 @@ import { PersonaPolicy } from "./league.mjs";
 
 const load = (n) => JSON.parse(readFileSync(new URL(`../static/exodus/models/${n}.json`, import.meta.url)));
 const r = load("revenant"), pilot = new MLP(r.sizes, decodeWeights(r.weights)), crowd = new PlayerModel(decodeWeights(load("chorus").weights));
-const minds = { scout: () => new P.DeterministicPolicy(), sentinel: (s) => new P.MarkovPolicy(s), overseer: (s) => new P.AdaptivePolicy(s), arbiter: (s) => new P.RegretPolicy(s), revenant: (s) => new P.NeuralPolicy(pilot, s), echo: (s) => new P.EchoPolicy(crowd, s), chorus: (s) => new P.ChorusPolicy(crowd, pilot, s) };
+const minds = { scout: () => new P.DeterministicPolicy(), sentinel: (s) => new P.MarkovPolicy(s), overseer: (s) => new P.AdaptivePolicy(s), arbiter: (s) => new P.RegretPolicy(s), revenant: (s) => new P.NeuralPolicy(pilot, s), echo: (s) => new P.EchoPolicy(crowd, pilot, s), chorus: (s) => new P.ChorusPolicy(crowd, pilot, s) };
 const builds = [
   START_FIT, { ...START_FIT, high: ["lance", "emp"] }, { ...START_FIT, high: ["lance", "emp"], low: ["plating"] },
   { ...START_FIT, high: ["lance", "emp"], mid: ["extender"], low: ["plating"] }, { ...START_FIT, high: ["lance", "emp"], mid: ["extender"], low: ["plating", "servo"] },
@@ -27,7 +27,7 @@ for (const [name, d] of Object.entries(DIFFICULTY)) {
     let win = 0, time = 0;
     for (let k = 1; k <= count; k++) {
       const w = makeWorld(fitStats(builds[chapter]), enemyStats(id, d)); w.events = [];
-      const me = new P.Controller(new PersonaPolicy(k * 13), { delay: 15, slip: 0.08, seed: k }), foe = new P.Controller(minds[id](k), { delay: d.delay, slip: Math.min(0.6, d.slip * softness(id)), seed: k + 500 }), rec = new Recorder(0);
+      const me = new P.Controller(new PersonaPolicy(k * 13), { delay: 15, slip: 0.08, seed: k }), foe = new P.Controller(minds[id](k), { delay: d.delay, slip: Math.min(0.5, d.slip * softness(id)), seed: k + 500 }), rec = new Recorder(0);
       rec.onAction = (a) => foe.policy.watch?.(a);
       while (!w.done) { const i = me.input(w, 0); rec.see(w, i); step(w, i, foe.input(w, 1)); w.events.length = 0; }
       win += w.winner === 0; time += w.frame / 60;

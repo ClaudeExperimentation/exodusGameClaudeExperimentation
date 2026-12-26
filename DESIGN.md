@@ -34,7 +34,7 @@ Every opponent sees the player late, by 9 to 17 frames depending on difficulty, 
 | Overseer | The same, plus counts of the player's habits that persist between fights |
 | Arbiter | Rolls the simulator forward for each pair of options, then solves the resulting matrix game with regret matching+ [1, 2] |
 | Revenant | A 56-64-48-15 network trained with PPO [3, 4] against itself, a pool of its past versions [5] and scripted opponents |
-| Echo | A network fitted to the player's own fights |
+| Echo | A network fitted to the player's own fights, multiplied by the Revenant's policy so that it keeps the player's habits and drops their mistakes |
 | Chorus | Predicts the player with the shared model, then rolls the simulator forward to pick a reply |
 
 ### Federated learning

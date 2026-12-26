@@ -83,7 +83,7 @@ function mind(id, seed) {
   if (id === "overseer") return new P.AdaptivePolicy(seed, store.get("overseer", null));
   if (id === "arbiter") return new P.RegretPolicy(seed);
   if (id === "revenant") return new P.NeuralPolicy(pilot, seed, 1);
-  if (id === "echo") return new P.EchoPolicy(fed.local, seed);
+  if (id === "echo") return new P.EchoPolicy(fed.local, pilot, seed);
   if (id === "chorus") return new P.ChorusPolicy(fed.global, pilot, seed);
   if (id === "dummy") return new P.DummyPolicy();
   return new P.MarkovPolicy(seed);
@@ -95,7 +95,7 @@ async function setupFight({ enemy, theme = enemy, statsA, statsB, seed = 1, look
 }
 function runFight(w, { enemy, difficulty, versus = false, training = false, names, seed = 1, label }) {
   const d = difficulty || DIFFICULTY.standard;
-  const ai = versus ? null : new P.Controller(mind(enemy, seed), { delay: d.delay, slip: Math.min(0.6, d.slip * softness(enemy)), seed });
+  const ai = versus ? null : new P.Controller(mind(enemy, seed), { delay: d.delay, slip: Math.min(0.5, d.slip * softness(enemy)), seed });
   const rec = new Recorder(0), tel = { actions: {}, takenBy: {}, parries: 0, guardBreaks: 0 };
   rec.onAction = (a) => { tel.actions[ACTIONS[a]] = (tel.actions[ACTIONS[a]] || 0) + 1; ai?.policy.watch?.(a); };
   screen.replaceChildren(); $("#letterbox").classList.remove("on"); stage.setShot("fight"); score.set(enemy, 0.62);
@@ -291,8 +291,10 @@ async function eventNode() {
 async function ending() {
   const list = campaign.endings(); stage.setShot("window"); $("#letterbox").classList.add("on");
   const k = await choose(screen, list.map((id) => ({ text: ENDINGS[id].choice, hint: ENDINGS[id].hint }))), e = ENDINGS[list[k]]; ui.click();
+  const leave = () => { if (stage.mode === "space") return; spaceView(list[k] === "fall" ? [0, 0.4, 4.2] : list[k] === "vigil" ? [-3, 1.2, 9] : [-16, 7, 38], [0, 0, 0], 0.1); stage.spaceNow.set(-3, 1.5, 10); };
   if (list[k] !== "vigil") { score.set("chorus", 0.4); }
-  await playScene(screen, e.text, campaign.s.flags, { speaker: (who) => { if (who === "narrator") { if (stage.mode !== "space") { spaceView(list[k] === "fall" ? [0, 0.4, 4.2] : list[k] === "vigil" ? [-3, 1.2, 9] : [-16, 7, 38], [0, 0, 0], 0.1); stage.spaceNow.set(-3, 1.5, 10); } } } });
+  await playScene(screen, e.text, campaign.s.flags, { speaker: (who) => { if (who === "narrator") leave(); } });
+  leave();
   campaign.s.ending = list[k]; const s = campaign.s, kept = store.get("endings", []); if (!kept.includes(list[k])) store.set("endings", [...kept, list[k]]); save(); $("#letterbox").classList.remove("on"); score.set("title", 0.2);
   show(`<div class="ending"><div><h1>${e.title}</h1><p>${(7041 + s.losses).toLocaleString("en")} bodies. ${s.fights} fights. ${campaign.trust} guardians spared. ${Math.round(s.outsideYears).toLocaleString("en")} years outside.</p><p class="dim">You've seen ${store.get("endings", []).length} of ${Object.keys(ENDINGS).length} endings.</p><button class="main" id="go" autofocus>Main menu</button></div></div>`); on({ "#go": title });
 }
