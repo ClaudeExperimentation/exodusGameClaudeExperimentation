@@ -43,9 +43,18 @@ The Chorus's model predicts a player's next action from the state of the fight. 
 
 The server clips each update again, discounts stale ones [7], and combines them with a coordinate-wise trimmed mean [8], so a few hostile updates cannot steer the result. This follows federated averaging [9] and its private variant [10].
 
-**What it does not promise.** There is no formal privacy budget. The noise is small, the server does see individual updates, and nothing stops one person from sending many. A public deployment with real privacy requirements would need secure aggregation, rate limits and an accounted budget.
+**What it does not promise.** There is no formal privacy budget. The noise is small and the server does see individual updates. A deployment with real privacy requirements would need secure aggregation and an accounted budget.
 
-The shipped weights were pre-trained on simulated players, because there are no real ones yet.
+**On Vercel** the model lives in a Postgres database, and the endpoint is open to the internet, so it has limits that the local server does not.
+
+- Ten updates make a round, and one visitor can supply two of them. The trimmed mean discards two at each end, so a lone attacker is cut out entirely.
+- A visitor can send 40 updates a day, and everyone together 5,000.
+- The model can never move further from the shipped weights than half their own length.
+- Visitors are told apart by a keyed hash of their address that changes every day. The address itself is never stored.
+
+Someone with many addresses could still nudge the model within those bounds.
+
+The shipped weights were pre-trained on simulated players, because there were no real ones.
 
 ## Story
 

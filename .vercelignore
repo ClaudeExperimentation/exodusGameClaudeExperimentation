@@ -1,5 +1,7 @@
-# Only the new game is hosted. The original needs the Python server.
+# The new game and its shared model are hosted. The original needs main.py.
 /*.py
+!/federated.py
+!/shared_chorus.py
 /requirements.txt
 /enemies
 /tests
