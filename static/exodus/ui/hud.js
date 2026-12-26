@@ -1,48 +1,21 @@
-import { SPECIALS } from "../sim/data.js";
-import { MODULES } from "../story/modules.js";
-import { specialReady } from "../sim/world.js";
-import { CAST } from "../story/script.js";
-export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-const $ = (id) => document.getElementById(id);
-
-export class HUD {
-  constructor() { this.el = $("hud"); this.mind = $("mind"); this.showMind = false; this.mindT = 0; }
-  open(w, names, keys, hint) {
-    const abil = (f, i) => [f.stats.sp1, f.stats.sp2].map((s, k) => (s ? `<span id="ab${i}${k}">${i === 0 && keys ? keys[k] + " " : ""}${esc(MODULES[s].name)}</span>` : "")).join("");
-    const side = (f, i) => { const t = f.stats.shield + f.stats.armor + f.stats.hull; return `<div class="side${i}"><div class="fname">${esc(names[i][0])}<small>${esc(names[i][1])}</small></div>
-      <div class="hp" role="img" aria-label="Health">${["shield", "armor", "hull"].map((l) => `<div class="${l}" style="flex:${f.stats[l] / t}"><u id="u${i}${l}"></u><i id="h${i}${l}"></i></div>`).join("")}</div>
-      <div class="sub"><div class="cap"><i id="cap${i}"></i></div><div class="guard"><i id="guard${i}"></i></div><div class="over" id="overbox${i}"><i id="over${i}"></i></div></div>${i ? "" : `<div class="sublabels">capacitor, guard, overdrive</div>`}<div class="abil">${abil(f, i)}</div></div>`; };
-    this.el.innerHTML = side(w.f[0], 0) + side(w.f[1], 1) + `<div id="clock"></div><div id="combo0" class="combo"></div><div id="combo1" class="combo"></div><div id="call"></div><div id="hint">${hint || ""}</div>`;
-    this.el.hidden = false; this.c = [0, 0]; this.cd = [0, 0]; this.n = {}; for (const e of this.el.querySelectorAll("[id]")) this.n[e.id] = e; this.names = names;
+// The little there is on screen: health, cores, one marker for where to go, and
+// a bar over each bot that has seen you.
+import { MINDS } from "../sim/foes.js";
+const $ = (id) => document.getElementById(id), hex = (c) => "#" + c.toString(16).padStart(6, "0");
+export class Hud {
+  constructor() { this.c = $("marks"); this.g = this.c.getContext("2d"); this.hits = 0; this.hurts = []; this.resize(); addEventListener("resize", () => this.resize()); }
+  resize() { this.k = Math.min(2, devicePixelRatio || 1); this.c.width = innerWidth * this.k; this.c.height = innerHeight * this.k; }
+  bars(y, cores, jet) { $("hp").style.width = Math.max(0, y.hp / y.maxHp * 100) + "%"; $("sh").style.width = (y.maxShield ? y.shield / y.maxShield * 100 : 0) + "%"; $("jet").style.width = jet * 100 + "%"; if (this.cores !== cores) { this.cores = cores; $("cores").textContent = cores; } document.body.classList.toggle("low", y.hp / y.maxHp < 0.3 && !y.dead); }
+  hint(text) { if (this.last === text) return; this.last = text; const h = $("hint"); h.hidden = !text; if (text) h.innerHTML = text; }
+  toast(title, sub = "", ms = 3400) { const t = $("toast"); t.innerHTML = ""; const a = document.createElement("b"), b = document.createElement("span"); a.textContent = title; b.textContent = sub; t.append(a, b); t.classList.remove("on"); void t.offsetWidth; t.classList.add("on"); clearTimeout(this.timer); this.timer = setTimeout(() => t.classList.remove("on"), ms); }
+  begin(project) { this.g.setTransform(this.k, 0, 0, this.k, 0, 0); this.g.clearRect(0, 0, innerWidth, innerHeight); this.project = project; this.spot = null; }
+  // A marker sticks to the edge of the screen when its place is out of view.
+  marker(p, color, icon, text, { fade = 1 } = {}) {
+    const g = this.g, W = innerWidth, H = innerHeight, q = this.project(p); let x = (q.x * 0.5 + 0.5) * W, y = (0.5 - q.y * 0.5) * H, low = Math.min(150, H * 0.24), out = q.behind || x < 40 || x > W - 40 || y < 70 || y > H - low; if (out) { let dx = x - W / 2, dy = y - H / 2; if (q.behind) { dx = -dx; dy = Math.abs(dy) + H * 0.4; } const s = Math.min((W / 2 - 46) / Math.max(1, Math.abs(dx)), (H / 2 - 70) / Math.max(1, Math.abs(dy))); x = W / 2 + dx * s; y = Math.min(H / 2 + dy * s, H - low - 10); if (this.spot && Math.abs(this.spot[0] - x) < 74 && Math.abs(this.spot[1] - y) < 40) x += x < this.spot[0] ? -78 : 78; } this.spot = [x, y];
+    g.globalAlpha = fade; g.save(); g.translate(x, y); if (icon === "dot") g.translate(0, -34); g.strokeStyle = "rgba(10,18,30,.55)"; g.lineWidth = 5; g.fillStyle = color; g.beginPath(); if (icon === "ruin") { g.moveTo(0, -11); g.lineTo(9, 0); g.lineTo(0, 11); g.lineTo(-9, 0); } else if (icon === "ship") { g.moveTo(0, -11); g.lineTo(9, 9); g.lineTo(0, 4); g.lineTo(-9, 9); } else g.arc(0, 0, 6, 0, 6.3); g.closePath(); g.stroke(); g.fill(); g.font = "700 15px Rajdhani, sans-serif"; g.textAlign = "center"; g.lineWidth = 4; text.split("\n").forEach((t, k) => { g.strokeText(t, 0, 28 + k * 16); g.fillStyle = "#fff"; g.fillText(t, 0, 28 + k * 16); }); g.restore(); g.globalAlpha = 1;
   }
-  close() { this.el.hidden = true; this.mind.hidden = true; }
-  call(text) { const c = $("call"); if (!c) return; c.textContent = text; c.classList.remove("on"); void c.offsetWidth; c.classList.add("on"); }
-  event(e) {
-    if (e.type === "hit" && e.combo > 1) { const s = 1 - e.who; this.c[s] = e.combo; this.cd[s] = 1.1; this.n["combo" + s].innerHTML = `${e.combo} HITS`; }
-    if (e.type === "hit" && e.counter && e.combo === 1) { const s = 1 - e.who; this.cd[s] = 0.7; this.n["combo" + s].innerHTML = "<small>Counter hit</small>"; }
-    if (e.type === "parry") { this.cd[e.who] = 0.8; this.n["combo" + e.who].innerHTML = "<small>Parry</small>"; }
-    if (e.type === "guardbreak") { const s = 1 - e.who; this.cd[s] = 0.9; this.n["combo" + s].innerHTML = "<small>Guard broken</small>"; }
-  }
-  update(w, dt, policy, label) {
-    const n = this.n, set = (id, v) => { n[id].style.transform = `scaleX(${Math.max(0, Math.min(1, v))})`; };
-    w.f.forEach((f, i) => {
-      for (const l of ["shield", "armor", "hull"]) { set(`h${i}${l}`, f[l] / f.stats[l]); set(`u${i}${l}`, f[l] / f.stats[l]); }
-      set("cap" + i, f.cap / f.stats.cap); set("guard" + i, f.guard / f.stats.guard); set("over" + i, f.overT > 0 ? f.overT / 360 : f.over / 100); n["overbox" + i].classList.toggle("full", f.over >= 100 || f.overT > 0);
-      for (const k of [0, 1]) n[`ab${i}${k}`]?.classList.toggle("ok", specialReady(f, k + 1));
-      this.cd[i] -= dt; n["combo" + i].classList.toggle("on", this.cd[i] > 0);
-    });
-    n.clock.textContent = w.limit > 1e6 ? "∞" : Math.ceil((w.limit - w.frame) / 60);
-    this.mind.hidden = !this.showMind || !policy;
-    if (!this.mind.hidden && (this.mindT -= dt) <= 0) { this.mindT = 0.12; this.drawMind(policy.insight, label); }
-  }
-  drawMind(s, label) {
-    if (!s) return; let h = `<h3>${esc(label)}</h3>`;
-    if (s.kind === "rule") h += esc(s.text);
-    else if (s.kind === "matrix" && s.M?.length) {
-      const flat = s.M.flat(), m = Math.max(0.03, ...flat.map(Math.abs)); h += `<div class="dim">Payoffs, its options by yours</div><div class="mx" style="grid-template-columns:repeat(${s.cols.length},1fr)">${flat.map((v) => `<b style="background:${v >= 0 ? `rgba(255,150,80,${Math.min(1, v / m)})` : `rgba(90,180,255,${Math.min(1, -v / m)})`}"></b>`).join("")}</div>` + bars(s.rows, s.row) + `<div class="dim">${esc(s.note)}</div>`;
-    } else if (s.values?.length) h += `<div class="dim">${esc(s.title)}</div>` + bars(s.labels, s.values) + (s.note ? `<div class="dim">${esc(s.note)}</div>` : "");
-    this.mind.className = "panel"; this.mind.innerHTML = h;
-  }
+  foe(p, f, lost) { const q = this.project(p); if (q.behind || Math.abs(q.x) > 1.05 || Math.abs(q.y) > 1.05) return; const g = this.g, x = (q.x * 0.5 + 0.5) * innerWidth, y = (0.5 - q.y * 0.5) * innerHeight, w = f.captain ? 92 : 50, h = f.captain ? 7 : 5; g.fillStyle = "rgba(10,16,26,.6)"; g.beginPath(); g.roundRect(x - w / 2 - 2, y - 2, w + 4, h + 4, 4); g.fill(); g.fillStyle = "#fff"; g.fillRect(x - w / 2, y, w * Math.min(1, (f.shown = Math.max(f.hp, (f.shown ?? f.hp) - f.maxHp * 0.012)) / f.maxHp), h); g.fillStyle = f.captain ? "#ffc23d" : "#ff6a5a"; g.fillRect(x - w / 2, y, w * Math.max(0, f.hp / f.maxHp), h); g.fillStyle = hex(MINDS[f.mind].eye); g.beginPath(); g.arc(x - w / 2 - 8, y + h / 2, 3.6, 0, 6.3); g.fill(); if (f.captain) { g.font = "700 14px Rajdhani, sans-serif"; g.textAlign = "center"; g.fillStyle = "#fff"; g.fillText(f.name, x, y - 7); } }
+  cross(dt, on, locked) { const g = this.g, x = innerWidth / 2, y = innerHeight / 2; this.hits = Math.max(0, this.hits - dt * 6); if (on) { g.strokeStyle = locked ? "#ffb070" : "#fff"; g.lineWidth = 2; g.shadowColor = "rgba(0,0,0,.6)"; g.shadowBlur = 4; g.beginPath(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.moveTo(x + a * 6, y + b * 6); g.lineTo(x + a * 13, y + b * 13); } g.moveTo(x + 1.5, y); g.arc(x, y, 1.5, 0, 6.3); g.stroke(); g.shadowBlur = 0; }
+    if (this.hits > 0) { g.globalAlpha = this.hits; g.strokeStyle = this.killed ? "#ff6a4a" : "#fff"; g.lineWidth = 2.5; g.beginPath(); for (const [a, b] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { g.moveTo(x + a * 8, y + b * 8); g.lineTo(x + a * 15, y + b * 15); } g.stroke(); g.globalAlpha = 1; }
+    for (const h of this.hurts) { h.t -= dt; g.save(); g.translate(x, y); g.rotate(h.a); g.globalAlpha = Math.max(0, h.t); g.strokeStyle = "#ff4a3a"; g.lineWidth = 7; g.beginPath(); g.arc(0, 0, 96, -1.57 - 0.35, -1.57 + 0.35); g.stroke(); g.restore(); } this.hurts = this.hurts.filter((h) => h.t > 0); g.globalAlpha = 1; }
 }
-const pretty = (s) => s.replace(/([A-Z1-2])/g, " $1").toLowerCase();
-function bars(labels, values) { return labels.map((l, k) => [l, values[k] || 0]).sort((a, b) => b[1] - a[1]).slice(0, 7).map(([l, v]) => `<div class="mb"><span>${esc(pretty(l))}</span><i style="transform:scaleX(${v.toFixed(3)})"></i></div>`).join(""); }

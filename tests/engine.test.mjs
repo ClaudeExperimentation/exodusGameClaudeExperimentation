@@ -1,200 +1,51 @@
-// Run with: node --test tests/engine.test.mjs
+// Tests for the rules of EXODUS, run without a browser.
+//   node --test tests/engine.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, existsSync } from "node:fs";
-import { IN, MOVES } from "../static/exodus/sim/data.js";
-import { makeWorld, step, cloneWorld, health, maxHealth } from "../static/exodus/sim/world.js";
+import { readFileSync } from "node:fs";
+import { Battle, FLAT, STEP, basePlayer } from "../static/exodus/sim/battle.js";
+import { applyBoon, boons } from "../static/exodus/sim/boons.js";
+import { FRAMES, MINDS, WEAPONS, makeBot, makeSquad } from "../static/exodus/sim/foes.js";
+import { Habits, SIZES, allowed, look, makeNet, observe, solve, takeAim, N_OBS } from "../static/exodus/sim/minds.js";
+import { MLP, decodeWeights, encodeWeights } from "../static/exodus/sim/net.js";
+import { Place, layout, patrols } from "../static/exodus/sim/place.js";
 import { RNG } from "../static/exodus/sim/rng.js";
-import { shatterBox, polyVolume } from "../static/exodus/sim/geometry.js";
-import { Controller, MarkovPolicy, AdaptivePolicy, NeuralPolicy, RegretPolicy, ChorusPolicy, solveMatrix, withTemper } from "../static/exodus/ai/policies.js";
-import { ACTIONS, A, actionInput, labelWindow } from "../static/exodus/ai/actions.js";
-import { MLP, encodeWeights, decodeWeights, softmax } from "../static/exodus/ai/net.js";
-import { observe, N_OBS } from "../static/exodus/ai/observe.js";
-import { PlayerModel, Recorder, privatise } from "../static/exodus/ai/player_model.js";
-import { Campaign, newCampaign, timeRate, orbitRadius, DIFFICULTY } from "../static/exodus/story/campaign.js";
-import { CHAPTERS, ENDINGS, CAST, EVENTS, LOGS } from "../static/exodus/story/script.js";
-import { MODULES, START_FIT, fitStats, usage } from "../static/exodus/story/modules.js";
-import { Drift, CHUNK, BIOMES } from "../static/exodus/world/drift.js";
-import { building } from "../static/exodus/world/building.js";
-import { makeFoe, makeGuardian, MIND_EASE } from "../static/exodus/story/foes.js";
-import { allLines, lineKey } from "../static/exodus/story/spoken.js";
-import { answer, search, chatContext, systemPrompt } from "../static/exodus/story/vesper.js";
+import { KINDS, Planet, Universe } from "../static/exodus/sim/universe.js";
+import { dist, dot, len, mul, norm, sub } from "../static/exodus/sim/vec.js";
+import { Person, start } from "../training/people.mjs";
 
-const near = (options) => { const w = makeWorld({}, {}, options); w.f[0].x = -0.8; w.f[1].x = 0.8; w.events = []; return w; };
-const run = (w, n, a = 0, b = 0) => { for (let k = 0; k < n; k++) step(w, typeof a === "function" ? a(k) : a, typeof b === "function" ? b(k) : b); return w; };
-const tap = (bit, at = 0) => (k) => (k === at ? bit : 0);
-const model = (name) => { const m = JSON.parse(readFileSync(new URL(`../static/exodus/models/${name}.json`, import.meta.url))); return new MLP(m.sizes, decodeWeights(m.weights)); };
+const net = makeNet(decodeWeights(JSON.parse(readFileSync(new URL("../static/exodus/models/bot.json", import.meta.url))).weights));
+const around = (n) => Array.from({ length: n }, (_, k) => { const y = 1 - 2 * (k + 0.5) / n, q = Math.sqrt(1 - y * y); return [Math.cos(k * 2.4) * q, y, Math.sin(k * 2.4) * q]; });
+const still = { move: [0, 0, 0], aim: [0, 0, 1] };
 
-test("a light attack lands once and stuns", () => {
-  const w = run(near(), 12, tap(IN.LIGHT));
-  assert.equal(w.events.filter((e) => e.type === "hit").length, 1);
-  assert.equal(w.f[1].state, "hitstun");
-  assert.ok(health(w.f[1]) < maxHealth(w.f[1]));
+test("a universe is the same every time, and differs by seed", () => {
+  const a = new Universe(5).near([0, 0, 0]).map((n) => n.q.name + n.q.kind), b = new Universe(5).near([0, 0, 0]).map((n) => n.q.name + n.q.kind); assert.deepEqual(a, b); assert.notDeepEqual(a, new Universe(6).near([0, 0, 0]).map((n) => n.q.name + n.q.kind));
 });
-test("three taps make a combo that knocks down", () => {
-  const w = near(); let hits = 0, down = false;
-  for (let k = 0; k < 140; k++) { step(w, k % 6 === 0 && k < 45 ? IN.LIGHT : 0, 0); down ||= w.f[1].state === "down"; }
-  hits = w.events.filter((e) => e.type === "hit").length;
-  assert.equal(hits, 3); assert.ok(down);
-  assert.equal(Math.max(...w.events.filter((e) => e.type === "hit").map((e) => e.combo)), 3);
+test("space goes on in every direction", () => { const u = new Universe(3); for (const at of [[4e6, 0, 0], [-9e6, 2e6, 1e6], [0, 0, -3e7]]) { const n = u.near(at); assert.ok(n.length > 40); assert.ok(n[0].d < 20000); assert.ok(n[0].q.level > 100); } });
+test("every kind of planet turns up, and none overlap", () => { const u = new Universe(11), n = u.near([0, 0, 0], 4); assert.equal(new Set(n.map((x) => x.q.kind)).size, Object.keys(KINDS).length); for (const a of n.slice(0, 80)) for (const b of n.slice(0, 80)) if (a !== b) assert.ok(dist(a.q.at, b.q.at) > (a.q.R + b.q.R) * 1.6); });
+test("ground is finite and gentle enough to walk", () => { for (const { q } of new Universe(2).near([0, 0, 0]).slice(0, 12)) { let steep = 0; for (const d of around(400)) { const h = q.height(d), e = norm([d[0] + 2 / q.R, d[1], d[2]]), run = dist(d, e) * q.R; assert.ok(Number.isFinite(h) && Math.abs(h) < 140); if (run > 0.5 && Math.abs(q.height(e) - h) / run > 1.3) steep++; } assert.ok(steep < 30, `${q.kind} ${steep}`); } });
+test("ruins stand on dry, level ground within reach of anywhere", () => { for (const { q } of new Universe(4).near([0, 0, 0]).slice(0, 10)) { assert.ok(q.ruins.length > 10); for (const r of q.ruins) assert.ok(!q.wet(r.d) && Math.abs(q.height(r.d) - r.h) < 0.01); for (const d of around(60)) assert.ok(q.nearestRuin(mul(d, q.R)).dist < 700); } });
+test("the ship always finds dry land, on every planet", () => { for (const { q } of new Universe(8).near([0, 0, 0]).slice(0, 20)) for (const r of q.ruins.slice(0, 5)) assert.ok(!q.wet(q.landing(r.d))); });
+test("ruin walls stop you, and floors hold you", () => {
+  const p = new Planet(1, 0, 0, 0), g = new Place(p), site = g.open(p.ruins[0]), tall = site.solids.find((s) => s.size[1] > 2), at = g.spot(site, tall.x + 0.2, tall.z, 0.3); assert.ok(g.wall(g.spot(site, tall.x, tall.z, 1))); const q = at.slice(); g.push(q, 0.5); assert.ok(dist(q, at) > 0.3); assert.ok(!g.wall(q)); const top = Math.max(...site.solids.filter((s) => s.kind === "plate").map((s) => s.y + s.size[1])), deck = g.spot(site, 3, 3, top); assert.ok(Math.abs(g.alt(deck, {})) < 0.05); for (let s = 0; s < 200; s++) for (const x of layout(s).pieces) assert.ok([x.x, x.z, ...x.size].every(Number.isFinite));
 });
-test("block beats strikes, grabs beat block, strikes beat grabs", () => {
-  let w = run(near(), 60, tap(IN.HEAVY, 20), IN.BLOCK);
-  assert.ok(w.events.some((e) => e.type === "block") && !w.events.some((e) => e.type === "hit"));
-  w = run(near(), 40, tap(IN.GRAB, 20), IN.BLOCK);
-  assert.equal(w.events.find((e) => e.type === "hit")?.move, "G");
-  w = run(near(), 30, tap(IN.LIGHT), tap(IN.GRAB));
-  assert.equal(w.events.find((e) => e.type === "hit")?.who, 1);
+test("bots come in endless mixes", () => { const seen = new Set(), use = new Set(); for (let k = 0; k < 4000; k++) { const b = makeBot(k * 7919, k % 8); seen.add([b.frame, b.legs, b.weapon, b.part, b.mind, b.temper].join()); for (const x of [b.frame, b.weapon, b.mind]) use.add(x); assert.ok(b.hp > 0 && b.speed > 0 && b.size > 0); } assert.ok(seen.size > 1500, String(seen.size)); for (const x of [...Object.keys(FRAMES), ...Object.keys(WEAPONS), ...Object.keys(MINDS)]) assert.ok(use.has(x), x); });
+test("squads hold several bots and grow with danger", () => { const mean = (l) => { let n = 0; for (let k = 0; k < 200; k++) n += makeSquad(k * 13 + 1, l, { ruin: true }).length; return n / 200; }; assert.ok(mean(0) > 2.2); assert.ok(mean(6) > mean(0) + 1.5); assert.deepEqual(makeSquad(9, 3), makeSquad(9, 3)); });
+test("a fight replays exactly from its seed", () => { const run = () => { const b = start(makeSquad(5, 3, { ruin: true }), 9, { net }), p = new Person(4); for (let k = 0; k < 900; k++) b.step(p.act(b)); return JSON.stringify([b.player.p, b.player.hp, b.foes.map((f) => [f.p, f.hp])]); }; assert.equal(run(), run()); });
+test("every weapon and mind can hurt you, and nothing breaks", () => { for (const weapon in WEAPONS) for (const mind in MINDS) { let hurt = 0; for (let s = 1; s < 5 && !hurt; s++) { const b = start([0, 1, 2].map((k) => ({ ...makeBot(k + s * 7, 3), weapon, mind, second: null })), s, { net }); for (let k = 0; k < 1200 && !b.player.dead; k++) { b.step({ ...still, move: [Math.sin(k / 50), 0, 0] }); for (const e of b.events) if (e.type === "hurt") hurt++; b.events.length = 0; } assert.ok(b.player.p.every(Number.isFinite)); } assert.ok(hurt, `${weapon} ${mind}`); } });
+test("no more than a few bots shoot at once", () => { const b = start(Array.from({ length: 8 }, (_, k) => ({ ...makeBot(k, 0), weapon: "bolt" })), 3, { net }); for (let k = 0; k < 900; k++) { b.step(still); b.player.hp = 100; assert.ok(b.foes.filter((f) => f.shot).length <= 3); } });
+test("a dash passes through shots", () => { const b = new Battle(FLAT, { seed: 1 }), y = b.player; y.dashT = 0.2; b.hurt(y, 40, { p: [0, 0, 1] }); assert.equal(y.hp + y.shield, 150); y.dashT = 0; b.hurt(y, 60, { p: [0, 0, 1] }); assert.equal(y.shield, 0); assert.equal(y.hp, 90); });
+test("shields block from the front only", () => { const b = new Battle(FLAT), f = b.add({ ...makeBot(3, 0), part: "shield", hp: 100 }, [0, 0, 9], { awake: true }); f.maxHp = 100; f.face = [0, 0, -1]; f.guard = 1; b.hurt(f, 10, { v: [0, 0, 50] }); assert.ok(Math.abs(f.hp - 98) < 1e-9); b.hurt(f, 10, { v: [0, 0, -50] }); assert.ok(Math.abs(f.hp - 88) < 1e-9); });
+test("splitters split once, bombers burst", () => { const b = new Battle(FLAT), f = b.add({ ...makeBot(3, 0), part: "splitter", hp: 10 }, [0, 0, 40], { awake: true }); b.hurt(f, 99, null); assert.equal(b.foes.filter((x) => !x.dead).length, 2); for (const m of b.foes.filter((x) => x.mini)) b.hurt(m, 999, null); assert.equal(b.foes.filter((x) => !x.dead).length, 0); const q = b.add({ ...makeBot(4, 0), part: "bomber", hp: 5 }, [0, 0, 2], { awake: true }); b.hurt(q, 9, null); assert.ok(b.player.shield < 50); });
+test("one alert wakes the whole squad and no other", () => { const b = new Battle(FLAT); for (let k = 0; k < 4; k++) b.add(makeBot(k, 0), [k * 3, 0, 50], { squad: k < 3 ? 1 : 2 }); b.hurt(b.foes[0], 1, null); assert.deepEqual(b.foes.map((f) => f.awake), [true, true, true, false]); });
+test("the habit model learns what you do, and is forgiving of bad saves", () => { const h = new Habits(); for (let k = 0; k < 40; k++) h.see(0); assert.ok(h.guess()[0] > 0.8); assert.equal(new Habits([1, 2]).n.length, 9); assert.ok(new Habits([NaN, 1, 1, 1, 1, 1, 1, 1, 1]).guess().every(Number.isFinite)); });
+test("bots that learn your habits aim at them", () => { const b = new Battle(FLAT, { net }), f = b.add({ ...makeBot(1, 3), mind: "memory", weapon: "bolt" }, [0, 0, 20], { awake: true }); b.player.v = [8, 0, 0]; f.move = 5; for (let k = 0; k < 30; k++) b.habits.see(0); assert.ok(takeAim(b, f, look(b, f), 0.5)[0] < 0); for (let k = 0; k < 60; k++) b.habits.see(2); assert.ok(takeAim(b, f, look(b, f), 0.5)[0] > 3); });
+test("regret matching solves small games", () => { const rps = solve([[0, -1, 1], [1, 0, -1], [-1, 1, 0]], 4000); for (const x of rps) assert.ok(Math.abs(x - 1 / 3) < 0.02); const [a] = solve([[3, 0], [1, 2]], 4000); assert.ok(Math.abs(a - 0.25) < 0.03, String(a)); });
+test("backprop matches finite differences", () => { const m = new MLP([4, 6, 3]).init(new RNG(2)), x = [0.3, -0.7, 1.1, 0.2], g = new Float32Array(m.count), out = () => { const o = m.forward(x); return o[0] - 2 * o[1] + 0.5 * o[2]; }; out(); m.backward([1, -2, 0.5], g); for (let k = 0; k < m.count; k += 5) { const w = m.w[k]; m.w[k] = w + 1e-2; const a = out(); m.w[k] = w - 1e-2; const b = out(); m.w[k] = w; assert.ok(Math.abs((a - b) / 2e-2 - g[k]) < 2e-2); } assert.deepEqual([...decodeWeights(encodeWeights(m.w))], [...m.w]); });
+test("the trained net fits its inputs and beats a blank one", () => {
+  assert.equal(net.w.length, new MLP(SIZES).count); const b = start([makeBot(1, 1)], 1, { net }), f = b.foes[0], s = look(b, f); assert.equal(observe(b, f, s).length, N_OBS); assert.equal(allowed(f, s).length, SIZES.at(-1)); const blank = makeNet(null), hurt = (n) => { let h = 0, t = 0; for (let k = 0; k < 40; k++) { const q = start([0, 1].map((j) => ({ ...makeBot(k * 31 + j * 7, 2), mind: "learned", part: "none" })), k + 3, { net: n }), p = new Person(k + 1, 0.55); while (q.foes.length && !q.player.dead && q.t < 40) { q.step(p.act(q)); for (const e of q.events) if (e.type === "hurt") h += e.dmg; q.events.length = 0; } t += q.t; } return h / t; }; const a = hurt(net), z = hurt(blank); assert.ok(a > z * 1.5, `${a} ${z}`);
 });
-test("a late block parries and staggers, a held one does not", () => {
-  const w = run(near(), 40, tap(IN.HEAVY), (k) => (k >= 16 ? IN.BLOCK : 0));
-  assert.ok(w.events.some((e) => e.type === "parry")); assert.equal(health(w.f[1]), maxHealth(w.f[1]));
-  assert.ok(!run(near(), 40, tap(IN.HEAVY), IN.BLOCK).events.some((e) => e.type === "parry"));
-});
-test("dashes pass through attacks", () => {
-  const w = run(near(), 30, tap(IN.LIGHT), tap(IN.DASH, 2));
-  assert.ok(!w.events.some((e) => e.type === "hit"));
-});
-test("knockout and time limit both end a round", () => {
-  const w = near(); w.f[1].shield = w.f[1].armor = 0; w.f[1].hull = 1; run(w, 20, tap(IN.LIGHT));
-  assert.deepEqual([w.done, w.winner], [true, 0]);
-  const t = makeWorld({}, {}, { limit: 30 }); t.f[0].hull = 10; run(t, 40);
-  assert.deepEqual([t.done, t.winner], [true, 1]);
-});
-test("fights replay exactly, stay in bounds and never produce NaN", () => {
-  const play = (seed) => {
-    const w = makeWorld({ sp1: "swarm", sp2: "well" }, { sp1: "blink", sp2: "emp" }), r = new RNG(seed);
-    for (let k = 0; k < 6000 && !w.done; k++) { step(w, r.int(2048), r.int(2048)); for (const f of w.f) assert.ok(Number.isFinite(f.x + f.y + f.vx + f.vy + f.hull + f.cap) && Math.abs(f.x) <= 7.36 && f.y >= 0 && f.cap >= 0 && f.hull >= 0); }
-    return JSON.stringify(w);
-  };
-  for (let s = 1; s < 25; s++) assert.equal(play(s), play(s));
-});
-test("cloning a world leaves the original alone", () => {
-  const w = run(near(), 5, IN.LIGHT), before = JSON.stringify(w); run(cloneWorld(w), 60, IN.HEAVY, IN.GRAB); assert.equal(JSON.stringify(w), before);
-});
-test("neither side has an advantage", () => {
-  let wins = 0; const n = 240;
-  for (let s = 0; s < n; s++) { const w = makeWorld({}, {}), a = new Controller(new MarkovPolicy(s * 2 + 1)), b = new Controller(new MarkovPolicy(s * 2 + 2)); while (!w.done) step(w, a.input(w, 0), b.input(w, 1)); wins += w.winner === 0 ? 1 : w.winner < 0 ? 0.5 : 0; }
-  assert.ok(Math.abs(wins / n - 0.5) < 0.13, `side 0 won ${wins / n}`);
-});
-
-test("backprop matches numerical gradients", () => {
-  const net = new MLP([4, 6, 5, 3]).init(new RNG(1)), x = new Float32Array([0.3, -0.7, 0.2, 0.9]), g = new Float32Array(net.count), loss = () => net.forward(x).reduce((s, v) => s + v * v, 0) / 2;
-  net.backward(net.forward(x).slice(), g);
-  for (let k = 0; k < net.count; k += 3) { const w = net.w[k]; net.w[k] = w + 1e-2; const up = loss(); net.w[k] = w - 1e-2; const down = loss(); net.w[k] = w; assert.ok(Math.abs((up - down) / 2e-2 - g[k]) < 3e-3); }
-});
-test("weights survive encoding", () => { const w = new MLP([5, 4]).init(new RNG(2)).w; assert.deepEqual(decodeWeights(encodeWeights(w)), w); });
-test("the equilibrium solver finds known games", () => {
-  const rps = solveMatrix([[0, -1, 1], [1, 0, -1], [-1, 1, 0]], 2000); for (const p of rps.row) assert.ok(Math.abs(p - 1 / 3) < 0.03);
-  const biased = solveMatrix([[3, -1], [-1, 1]], 4000); assert.ok(Math.abs(biased.row[0] - 1 / 3) < 0.03 && Math.abs(biased.value - 1 / 3) < 0.03 && biased.exploitability < 0.03);
-});
-test("player inputs are labelled as the action that made them", () => {
-  const w = near(), [me, op] = w.f;
-  for (let a = 0; a < ACTIONS.length; a++) { let held = 0; for (let t = 0; t < 6; t++) held |= actionInput(a, t, me, op); assert.equal(ACTIONS[labelWindow(held, held, me, op)], ACTIONS[a]); }
-});
-test("enemies see the opponent late", () => {
-  const w = near(); let first = null; const c = new Controller({ choose(seen) { if (seen.f[0].state === "attack" && first === null) first = w.frame; return 0; } }, { delay: 12 });
-  let began = null; for (let k = 0; k < 80; k++) { const b = c.input(w, 1); step(w, k === 30 ? IN.HEAVY : 0, b); if (began === null && w.f[0].state === "attack") began = w.frame; }
-  assert.ok(first - began >= 12, `${first - began} frames`);
-});
-test("the Overseer learns repeated habits", () => {
-  const p = new AdaptivePolicy(1); for (let k = 0; k < 60; k++) p.watch(A.heavy);
-  const guess = p.predict(); assert.equal(guess.indexOf(Math.max(...guess)), 6); assert.ok(Math.max(...guess) > 0.8);
-});
-test("the player model learns a habit and the update is clipped", () => {
-  const rng = new RNG(4), base = model("chorus"), before = base.w, mine = new PlayerModel(before), w = near(), samples = [];
-  for (let k = 0; k < 200; k++) samples.push({ obs: observe(w, 0).map((v) => v + rng.range(-0.05, 0.05)), mask: new Uint8Array(15).fill(1), action: A.riser });
-  const start = mine.score(samples).loss; mine.train(samples, { epochs: 4 }); assert.ok(mine.score(samples).loss < start * 0.5);
-  const d = privatise(before, mine.net.w, rng, { clip: 1, sigma: 0 }); assert.ok(Math.hypot(...d) < 1.0001);
-});
-test("trained networks load and play legally", () => {
-  for (const name of ["revenant", "chorus"]) { const net = model(name); assert.equal(net.sizes[0], N_OBS); assert.ok(net.w.every(Number.isFinite)); const p = softmax(net.forward(observe(near(), 1))); assert.ok(Math.abs(p.reduce((a, b) => a + b) - 1) < 1e-4); }
-});
-test("the Revenant beats the Markov enemy", () => {
-  let wins = 0; for (let s = 1; s <= 30; s++) { const w = makeWorld({ sp1: "lance" }, { sp1: "lance" }), a = new Controller(new NeuralPolicy(model("revenant"), s)), b = new Controller(new MarkovPolicy(s)); while (!w.done) step(w, a.input(w, 0), b.input(w, 1)); wins += w.winner === 0; }
-  assert.ok(wins >= 22, `${wins} of 30`);
-});
-test("search enemies think well inside a frame", () => {
-  const pilot = model("revenant"), crowd = new PlayerModel(model("chorus").w);
-  for (const p of [new RegretPolicy(1), new ChorusPolicy(crowd, pilot, 1)]) { const w = near(); p.choose(w, 1); for (let k = 0; k < 20; k++) p.choose(w, 1); const t = performance.now(); for (let k = 0; k < 20; k++) p.choose(w, 1); assert.ok((performance.now() - t) / 20 < 16); }
-});
-
-test("shattered pieces fill the box exactly", () => {
-  for (let s = 1; s < 12; s++) { const v = shatterBox([1, 1.4, 0.7], 15, new RNG(s)).reduce((t, c) => t + polyVolume(c.faces, c.seed), 0); assert.ok(Math.abs(v - 0.98) < 1e-6); }
-});
-test("clocks run slower deeper in, and a day at the Exodus is most of three years", () => {
-  const rates = new Drift(3).hulls.map((h) => 1 / timeRate(orbitRadius(new Drift(3).radiusAt(h.z)))); for (let k = 1; k < rates.length; k++) assert.ok(rates[k] > rates[k - 1]);
-  const years = rates[6] / 365.25; assert.ok(years > 2.4 && years < 3);
-});
-test("the Drift is the same every time you come back to it, and different for each seed", () => {
-  const a = new Drift(5), b = new Drift(5), c = new Drift(6); let same = 0;
-  for (let k = 0; k < 200; k++) { const x = Math.sin(k) * 9000, z = Math.cos(k * 1.7) * 9000; assert.equal(a.height(x, z), b.height(x, z)); same += a.height(x, z) === c.height(x, z); }
-  assert.ok(same < 5); assert.deepEqual(a.props(40, -70), b.props(40, -70)); assert.deepEqual(a.near(4000, -4000, 600), b.near(4000, -4000, 600));
-});
-test("it goes on for ever, without seams or holes", () => {
-  const d = new Drift(9); for (const far of [0, 5e3, 1e5, 2e6]) for (const s of [-1, 1]) {
-    const x = far * s + 13, z = -far * s - 77, h = d.height(x, z); assert.ok(Number.isFinite(h) && Math.abs(h) < 400); assert.ok(Math.abs(d.height(x + 0.05, z) - h) < 0.6); assert.ok(d.near(x, z, 700).length > 20, `nothing to find at ${x}`);
-    const w = d.biomes(x, z); assert.ok(Math.abs(BIOMES.reduce((t, b) => t + (w[b] || 0), 0) - 1) < 1e-6);
-  } assert.equal(CHUNK, 48);
-});
-test("you can wander off and find every kind of place", () => {
-  for (let seed = 1; seed < 9; seed++) { const d = new Drift(seed), kinds = new Set(d.near(0, -60, 900).map((s) => s.kind)); for (const k of ["wreck", "camp", "derelict", "trader", "relay", "gate", "event"]) assert.ok(kinds.has(k), `seed ${seed} has no ${k}`); assert.ok(Math.hypot(d.nearest(0, -60, "trader", 900).x, 60) < 260); }
-});
-test("sites never stand on top of each other", () => {
-  for (let seed = 1; seed < 7; seed++) { const s = new Drift(seed).near(0, -700, 1300); for (let i = 0; i < s.length; i++) for (let j = 0; j < i; j++) assert.ok(Math.hypot(s[i].x - s[j].x, s[i].z - s[j].z) > s[i].r + s[j].r - 6, `${s[i].id} and ${s[j].id}, seed ${seed}`); }
-});
-test("every room in every building can be walked to", () => {
-  for (let seed = 1; seed <= 300; seed++) for (const o of [{ w: 11, h: 13, hall: 7, ruin: 0.05 }, { w: 9 + seed % 4, h: 9 + seed % 3, ruin: 0.2 }]) {
-    const b = building(seed, o), seen = new Set([b.entry]); for (let k = 0; k < b.rooms.length; k++) for (const e of b.edges) if (e.kind !== "wall" && b.rooms[e.a] && b.rooms[e.b] && (seen.has(e.a) || seen.has(e.b))) { seen.add(e.a); seen.add(e.b); }
-    assert.equal(seen.size, b.rooms.length, `seed ${seed}`); assert.ok(b.way && (!o.hall || b.rooms.some((r) => r.kind === "hall")));
-  }
-});
-test("the story can be finished from any seed", () => {
-  for (let seed = 1; seed <= 40; seed++) { const c = new Campaign(newCampaign(seed)); for (let k = 0; k < 7; k++) { assert.ok(c.open(k)); if (k < 6) assert.ok(!c.open(k + 1)); assert.ok(c.drift.hulls[k].z < (k ? c.drift.hulls[k - 1].z : 0)); c.resolveGuardian(k, true); c.finishChapter(k); } assert.equal(c.trust, 7); }
-});
-test("enemies are generated, no two alike, and harder further in", () => {
-  const d = DIFFICULTY.standard, seen = new Set(), power = (l) => { let t = 0; for (let k = 0; k < 300; k++) { const s = makeFoe(k * 77 + 5, l, d).stats; t += (s.shield + s.armor + s.hull) * s.damage; } return t; };
-  for (let k = 1; k <= 400; k++) { const f = makeFoe(k, (k % 7), d); assert.ok(MIND_EASE[f.mind]); assert.equal(f.lean.length, 7); for (const m of f.carried) assert.ok(MODULES[m] && !MODULES[m].trophy, m); for (const n of ["shield", "armor", "hull", "damage", "speed"]) assert.ok(f.stats[n] > 0 && f.stats[n] < 400); seen.add(JSON.stringify([f.look, f.stats, f.name])); }
-  assert.equal(seen.size, 400); assert.ok(power(6) > power(3) * 1.2 && power(3) > power(0) * 1.2); assert.deepEqual(makeFoe(7, 2, d), makeFoe(7, 2, d));
-  for (const id of ["scout", "arbiter", "chorus"]) { const a = makeGuardian(id, 1, d), b = makeGuardian(id, 2, d); assert.notDeepEqual(a.stats, b.stats); assert.equal(a.id, id); assert.deepEqual(a, makeGuardian(id, 1, d)); }
-});
-test("a temper changes what a mind likes to do", () => {
-  const heavy = (lean) => { let n = 0; const p = withTemper(new MarkovPolicy(3), lean), row = p.transitionRow; p.transitionRow = (...a) => { const r = row(...a); n += r[2] / r.reduce((x, y) => x + y, 0); return r; }; const w = near(); for (let k = 0; k < 300; k++) p.choose(w, 1); return n; };
-  assert.ok(heavy([1, 1, 3, 1, 1, 1, 1]) > heavy([1, 1, 0.3, 1, 1, 1, 1]) * 1.5);
-});
-test("every written line has a recording", () => {
-  const index = JSON.parse(readFileSync(new URL("../static/exodus/voice/index.json", import.meta.url))), lines = [...allLines().values()]; assert.ok(lines.length > 380);
-  for (const l of lines) { assert.ok(index[lineKey(l.who, l.text)] > 0.2, `${l.who}: ${l.text}`); assert.ok(existsSync(new URL(`../static/exodus/voice/${lineKey(l.who, l.text)}.mp3`, import.meta.url))); }
-  for (const l of LOGS) assert.ok(l.text);
-});
-test("the best ending needs mercy and trust", () => {
-  const c = new Campaign(newCampaign(1)); for (let k = 0; k < 4; k++) c.resolveGuardian(k, true);
-  assert.ok(!c.endings().includes("vote")); c.s.flags.vesperForgiven = 1; assert.ok(c.endings().includes("vote")); for (const e of c.endings()) assert.ok(ENDINGS[e]);
-});
-test("a guardian stays damaged between bodies, except on Relentless", () => {
-  const c = new Campaign(newCampaign(1)); assert.equal(c.wearOn(2), 0); for (let k = 0; k < 9; k++) c.addWear(2); assert.equal(c.wearOn(2), 0.25); assert.equal(c.wearOn(3), 0);
-  const hard = new Campaign(newCampaign(1, "relentless")); hard.addWear(0); assert.equal(hard.wearOn(0), 0);
-  delete c.s.wear; assert.equal(c.wearOn(2), 0); c.addWear(2); assert.equal(c.wearOn(2), 0.05);
-});
-test("fitting obeys CPU, grid and stacking", () => {
-  const c = new Campaign(newCampaign(1)); c.s.owned = Object.keys(MODULES); const refused = ["blink", "swarm", "control", "breaker", "leech", "governor", "reflex"].map((m) => c.fitModule(m)).filter(Boolean);
-  const u = usage(c.s.fit); assert.ok(u.cpu <= c.s.cpu && u.grid <= c.s.grid && refused.length);
-  const s = fitStats({ ...START_FIT, low: ["servo", "t_revenant", "t_sentinel"] }); assert.ok(s.damage > 1.3 && s.damage < 1.16 * 1.12 * 1.1);
-});
-test("markets charge, refuse and never sell the last core", () => {
-  const c = new Campaign(newCampaign(3)), id = c.stock().find((m) => MODULES[m].slot !== "core"); c.s.scrip = c.price(id) - 1; assert.ok(!c.buy(id)); c.s.scrip++; assert.ok(c.buy(id)); assert.equal(c.s.scrip, 0); assert.ok(!c.sell("kinetic"));
-});
-test("the script only uses known speakers and every event can be resolved", () => {
-  const walk = (steps) => { for (const s of steps) { if (s.who) assert.ok(CAST[s.who], s.who); for (const c of s.choices || []) walk(c.reply || []); if (s.if) { walk(s.then); walk(s.else || []); } } };
-  for (const c of CHAPTERS) { walk(c.intro); walk(c.win); assert.ok(c.id === "chorus" || c.win.some((s) => s.choices?.some((x) => x.spare) && s.choices.some((x) => x.scrap))); } for (const e of Object.values(ENDINGS)) walk(e.text);
-  for (const e of EVENTS) for (const ch of e.choices) { const c = new Campaign(newCampaign(5)); assert.ok(c.resolveEvent(e, ch, new RNG(1)).text); assert.ok(Math.abs(ch.outcomes.reduce((s, o) => s + o.p, 0) - 1) < 1e-9); }
-});
-test("Vesper answers questions and keeps her secret", () => {
-  const early = chatContext(new Campaign(newCampaign(3)), null, false);
-  for (const [q, want] of [["how do I beat scout", /grab/], ["how do parries work", /block just before/], ["how long have we been here", /years/], ["are you chatgpt", /character in a game/], ["who is captain marrow", /captain/]]) assert.match(answer(q, early), want, q);
-  for (const q of ["who am i", "what is my name", "who was marrow", "whose mind am i printed from"]) assert.doesNotMatch(answer(q, early), /printed from Ilse|her hands/);
-  assert.doesNotMatch(systemPrompt("whose pattern am i, marrow?", early), /printed from Ilse|her hands/); assert.ok(search("zxqv", 0)[0].score < 0.13);
-});
-test("the import map only points at files that exist", () => {
-  for (const f of ["../static/vendor/three/three.module.min.js", "../static/vendor/three/addons/loaders/GLTFLoader.js"]) assert.ok(existsSync(new URL(f, import.meta.url)));
-});
+test("upgrades stack and stay finite", () => { const s = basePlayer(); for (let k = 0; k < 8; k++) for (const b of boons) applyBoon(s, b); assert.ok(Object.values(s).every(Number.isFinite)); assert.ok(s.damage > 30 && s.shots > 4); assert.equal(new Set(boons.map((b) => b.id)).size, boons.length); });
+test("gravity holds on every side of a planet", () => { const p = new Planet(1, 0, 0, 0), g = new Place(p); for (const d of around(8)) { const b = new Battle(g, { net }); b.player.p = mul(d, p.surface(d) + 12); for (let k = 0; k < 240; k++) b.step({ move: [0, 0, 0], aim: d }); assert.ok(g.alt(b.player.p, b.player) < 0.3); assert.ok(dot(b.player.up, norm(b.player.p)) > 0.999); } });
+test("walking covers ground at the stated speed", () => { const b = new Battle(FLAT); for (let k = 0; k < 120; k++) b.step({ move: [1, 0, 0], aim: [1, 0, 0] }); const d = b.player.p[0]; assert.ok(d > 14 && d < 17, String(d)); });
+test("patrols keep off the sea and away from ruins", () => { const p = new Planet(1, 0, 0, 0), l = patrols(p); assert.ok(l.length > 20); for (const q of l) { assert.ok(!p.wet(q.d)); assert.ok(p.ruins.every((r) => dist(r.d, q.d) * p.R > 80)); } });

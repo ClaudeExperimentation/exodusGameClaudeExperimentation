@@ -9,5 +9,7 @@
 /static/*.js
 /static/*.css
 /static/main.html
-# The game loads smaller WebP copies of these from static/exodus/textures.
-/static/assets/**/T_*.png
+# The game draws everything but the astronaut itself.
+/static/assets/environments
+/static/assets/characters/*
+!/static/assets/characters/Astronaut_RaeTheRedPanda.gltf

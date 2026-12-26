@@ -1,17 +1,13 @@
-"""Tests for the federated learning server, the chat bridge and the new routes.
+"""Tests for the federated learning server and the new routes.
 
 Run with: python -m tests.test_services
 """
-import http.server
-import json
 import math
 import os
 import tempfile
-import threading
 
 os.environ.setdefault("EXODUS_FED_STATE", os.path.join(tempfile.mkdtemp(), "model.json"))
 
-import chat
 from federated import FederatedServer, decode, encode, trimmedMean
 from main import app, federation
 
@@ -97,46 +93,6 @@ def testRoutes():
     assert client.post("/api/fed/update", json={"round": model["round"], "delta": zero}).status_code == 200
     assert client.post("/api/fed/update", json={"round": 0, "delta": "x"}).status_code == 400
     assert client.post("/api/fed/update", data="x" * 70000).status_code == 413
-
-
-def testChatWithoutModel():
-    os.environ.pop("EXODUS_LLM_URL", None)
-    client = app.test_client()
-    assert client.get("/api/chat/status").get_json() == {"available": False}
-    assert client.post("/api/chat", json={}).status_code == 503
-
-
-def testChatThroughLocalModel():
-    seen = []
-
-    class FakeModel(http.server.BaseHTTPRequestHandler):
-        def do_POST(self):
-            seen.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
-            body = json.dumps({"choices": [{"message": {"content": "Left hand first."}}]}).encode()
-            self.send_response(200)
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
-
-        def log_message(self, *args):
-            pass
-
-    server = http.server.HTTPServer(("127.0.0.1", 0), FakeModel)
-    threading.Thread(target=server.serve_forever, daemon=True).start()
-    os.environ["EXODUS_LLM_URL"] = f"http://127.0.0.1:{server.server_port}/v1"
-    try:
-        client = app.test_client()
-        good = {"system": "You are Vesper.", "messages": [{"role": "user", "content": "Hello"}]}
-        assert client.post("/api/chat", json=good).get_json() == {"text": "Left hand first."}
-        assert [m["role"] for m in seen[0]["messages"]] == ["system", "user"]
-        for bad in [{}, {**good, "messages": []}, {**good, "messages": [{"role": "system", "content": "x"}]},
-                    {**good, "system": "x" * 7000}]:
-            assert client.post("/api/chat", json=bad).status_code == 400
-        server.shutdown()
-        server.server_close()
-        assert client.post("/api/chat", json=good).status_code == 502
-    finally:
-        os.environ.pop("EXODUS_LLM_URL", None)
 
 
 if __name__ == "__main__":
