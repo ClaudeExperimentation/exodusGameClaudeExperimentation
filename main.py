@@ -2,7 +2,6 @@ from flask import Flask, jsonify, redirect, request
 from game import Game
 from constants import DT, DEFEAT, DRAW
 from federated import FederatedServer
-import chat
 import os
 
 app = Flask(__name__)
@@ -51,27 +50,6 @@ def submitFederatedUpdate():
         return jsonify(federation.submit(request.get_json(silent=True)))
     except ValueError as error:
         return jsonify({"error": str(error)}), 400
-
-
-@app.route("/api/chat/status", methods=["GET"])
-def chatStatus():
-    return jsonify({"available": chat.isAvailable()})
-
-
-@app.route("/api/chat", methods=["POST"])
-def chatReply():
-    if not chat.isAvailable():
-        return jsonify({"error": "No language model configured"}), 503
-
-    try:
-        messages = chat.cleanMessages(request.get_json(silent=True))
-    except ValueError as error:
-        return jsonify({"error": str(error)}), 400
-
-    try:
-        return jsonify({"text": chat.generate(messages)})
-    except (OSError, ValueError, KeyError, IndexError, TypeError):
-        return jsonify({"error": "The language model did not answer"}), 502
 
 
 @app.route("/api/next-level", methods=["POST"])

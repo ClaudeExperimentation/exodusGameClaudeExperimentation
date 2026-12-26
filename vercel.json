@@ -31,7 +31,7 @@
     "api/fed/*.py": {
       "maxDuration": 20,
       "includeFiles": "static/exodus/models/chorus.json",
-      "excludeFiles": "static/{assets,vendor,exodus/ai,exodus/fonts,exodus/game,exodus/render,exodus/sim,exodus/story,exodus/textures,exodus/ui,exodus/voice,exodus/world}/**"
+      "excludeFiles": "static/{assets,vendor,exodus/fonts,exodus/render,exodus/sim,exodus/ui}/**"
     }
   }
 }
