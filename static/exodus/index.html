@@ -16,15 +16,17 @@
 <div id="stats"><div class="bar"><i id="hp"></i></div><div class="bar thin"><i id="sh"></i></div><div class="bar thin"><i id="jet"></i></div></div>
 <div id="corebox"><svg viewBox="0 0 20 28" aria-hidden="true"><path d="M10 1 19 14 10 27 1 14Z"/></svg><b id="cores">0</b><span>Cores</span></div>
 <div id="hint" hidden></div>
+<div id="radio" role="status" aria-live="polite"><i></i><p><b id="who"></b><span id="line"></span></p></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <main id="menu"><div id="panel">
   <h1>EXODUS</h1>
   <button id="go">Loading</button>
+  <p id="story"></p>
   <p id="tally"></p>
   <dl>
     <div><dt>Move</dt><dd>W A S D</dd></div><div><dt>Look, shoot</dt><dd>Mouse</dd></div><div><dt>Jump, jetpack</dt><dd>Space</dd></div><div><dt>Dash, boost</dt><dd>Shift</dd></div><div><dt>Fly, land</dt><dd>E</dd></div>
   </dl>
-  <div id="options"><label>Sound <input id="volume" type="range" min="0" max="1" step="0.05"></label><label>Mouse <input id="speed" type="range" min="0.3" max="2.5" step="0.1"></label><button id="fresh">New universe</button></div>
+  <div id="options"><label>Sound <input id="volume" type="range" min="0" max="1" step="0.05"></label><label>Mouse <input id="speed" type="range" min="0.3" max="2.5" step="0.1"></label><label>Story <select id="tell"><option value="voice">Voice and text</option><option value="text">Text only</option><option value="off">Off</option></select></label><button id="fresh">New universe</button></div>
 </div></main>
 <script type="module" src="main.js"></script>
 </body>

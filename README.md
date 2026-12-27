@@ -4,6 +4,8 @@ Explore endless planets, search their ruins and nests, fight bots and aliens, an
 
 You land on a planet. Beams of light mark its ruins and nests. Each is guarded, and holds a power core that improves your gear and fuels the ship. Take off, point at any planet in the sky, and go. There is no loading, no menu and no end.
 
+You wake up remembering nothing, and someone called Rae is calling on the radio. Take cores, follow her gold mark from planet to planet, and find out what happened. You can wander off whenever you like, and the story waits. It can be text only, or off, from the pause menu.
+
 EXODUS began as a term project for CMU's 15-112 that tested how far Markov chains could go as opponents. That version is still here, at `/classic`.
 
 ## Controls
@@ -36,6 +38,7 @@ Phones and tablets get a thumb stick and buttons, and shoot by themselves when t
 | Purple | Solves each shot as a game of bluff |
 | Red | A neural network that taught itself to fight |
 
+- **A story** told in short radio calls while you play. It never stops the game, never talks over a fight, and works in every universe.
 - **Thirteen upgrades** that stack without limit.
 - Danger rises with distance from where you started. If you're shot down you wake at the ship and keep everything.
 
@@ -93,6 +96,6 @@ node training/balance.mjs
 
 ## Credits
 
-The yellow robot, the machines and the station parts are the original game's own models. The ship, rifle, tanks and antennas are from other Quaternius kits, and the ground surfaces are photographs from Poly Haven. All are CC0, and [static/exodus/assets/CREDITS.md](static/exodus/assets/CREDITS.md) lists them. Models in the original game are from Quaternius's kits and RobotExpressive by Tomás Laulhé, modified by Don McCurdy (CC0). Sources are listed in [citations](citations) and [static/assets/exemptions](static/assets/exemptions).
+The yellow robot, Rae, the machines and the station parts are the original game's own models. The ship, rifle, tanks and antennas are from other Quaternius kits, and the ground surfaces are photographs from Poly Haven. All are CC0, and [static/exodus/assets/CREDITS.md](static/exodus/assets/CREDITS.md) lists them. Models in the original game are from Quaternius's kits and RobotExpressive by Tomás Laulhé, modified by Don McCurdy (CC0). Sources are listed in [citations](citations) and [static/assets/exemptions](static/assets/exemptions).
 
 three.js is included under the MIT licence, and the Rapier physics engine under the Apache 2.0 licence. The Orbitron and Rajdhani typefaces are under the SIL Open Font License. The planets, plants, aliens, ruins, bots, ship, music and sound effects are made by code in this repository.

@@ -7,7 +7,7 @@ export class Hud {
   resize() { this.k = Math.min(2, devicePixelRatio || 1); this.c.width = innerWidth * this.k; this.c.height = innerHeight * this.k; }
   bars(y, cores, jet) { $("hp").style.width = Math.max(0, y.hp / y.maxHp * 100) + "%"; $("sh").style.width = (y.maxShield ? y.shield / y.maxShield * 100 : 0) + "%"; $("jet").style.width = jet * 100 + "%"; if (this.cores !== cores) { this.cores = cores; $("cores").textContent = cores; } document.body.classList.toggle("low", y.hp / y.maxHp < 0.3 && !y.dead); }
   hint(text) { if (this.last === text) return; this.last = text; const h = $("hint"); h.hidden = !text; if (text) h.innerHTML = text; }
-  toast(title, sub = "", ms = 3400) { const t = $("toast"); t.innerHTML = ""; const a = document.createElement("b"), b = document.createElement("span"); a.textContent = title; b.textContent = sub; t.append(a, b); t.classList.remove("on"); void t.offsetWidth; t.classList.add("on"); clearTimeout(this.timer); this.timer = setTimeout(() => t.classList.remove("on"), ms); }
+  toast(title, sub = "", ms = 3400) { const t = $("toast"); t.innerHTML = ""; const a = document.createElement("b"), b = document.createElement("span"); a.textContent = title; b.textContent = sub; t.append(a, b); t.classList.remove("on"); void t.offsetWidth; t.classList.add("on"); this.titled = true; clearTimeout(this.timer); this.timer = setTimeout(() => { t.classList.remove("on"); this.titled = false; }, ms); }
   begin(project) { this.g.setTransform(this.k, 0, 0, this.k, 0, 0); this.g.clearRect(0, 0, innerWidth, innerHeight); this.project = project; this.spot = null; }
   // A marker sticks to the edge of the screen when its place is out of view.
   marker(p, color, icon, text, { fade = 1 } = {}) {
