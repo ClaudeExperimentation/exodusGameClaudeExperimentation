@@ -17,6 +17,8 @@ export class Hero {
     this.arm = ["UpperArmR", "LowerArmR", "Palm2R", "UpperArmL", "LowerArmL", "Palm2L"].map(at); this.mixer = new THREE.AnimationMixer(m); this.clips = Object.fromEntries(Object.entries(kit.clips.Android).map(([n, c]) => [n, this.mixer.clipAction(c)])); this.face = [0, 0, 1]; this.shot = 9; this.up = 0;
   }
   play(name, rate = 1, fade = 0.14) { const a = this.clips[name]; if (!a) return; a.timeScale = rate; if (this.now === a) return; a.reset().setEffectiveWeight(1); if (name === "Death" || name === "Jump") { a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; } if (this.now) a.crossFadeFrom(this.now, fade, false); a.play(); this.now = a; }
+  // Stand up again. Every clip is stopped, or the last pose of a fall would stay mixed in.
+  reset() { this.mixer.stopAllAction(); this.now = null; this.shot = 9; this.up = 0; }
   gun() { return this.gun3.getWorldPosition(new THREE.Vector3()); }
   update(dt, y, aim) {
     const up = y.up, v = flat(y.v, up), sp = len(v); this.shot += dt; const a = norm(flat(aim, up)), want = this.shot < 1.1 || sp < 0.8 ? (this.shot < 1.1 ? a : this.face) : norm(v), back = dot(v, want) < -1; const c = dot(cross(this.face, want), up), ang = Math.atan2(c, dot(this.face, want)) * (1 - Math.exp(-14 * dt)), t = cross(up, this.face); this.face = norm(flat(add(add([0, 0, 0], this.face, Math.cos(ang)), t, Math.sin(ang)), up));
