@@ -2,7 +2,7 @@
 
 ## Aim
 
-One loop that explains itself: explore, fight, take the core, fly. Everything that didn't serve it was taken out, including the story, modes, menus and doors of the earlier version. The depth is in the bots.
+One loop that explains itself: explore, fight, take the core, fly. Everything that didn't serve it was taken out, including the modes, menus and doors of an earlier version. The depth is in the bots. The story rides on this loop and adds no step to it.
 
 ## Planets
 
@@ -35,6 +35,20 @@ The tests check each of the first three.
 ## Life
 
 A planet's species follow from its seed (`sim/aliens.js`): a body plan, proportions, eyes, horns, back, tail, colours from the planet's own palette, and an attack. Hunters use the same rules and minds as bots, so a pack can be led by one that learns your habits.
+
+## Story
+
+You are the lost ship Exodus, and don't know it. As it broke apart it put a piece of itself in each core, told its bots to guard them, and woke up as a yellow robot. That one fact explains what the game already did: why cores make you stronger, why bots guard them, and why the ship can build you again.
+
+`sim/story.js` holds every line and all the rules, and runs without a browser. `ui/radio.js` shows the lines and `render/rae.js` draws Rae.
+
+- **It adds nothing to do.** The story moves when you take a core or land, which you do anyway. It has no choices, no new controls and no way to fail.
+- **One thread.** Rae is on one planet at a time, marked in gold in the sky. It is always a planet you haven't seen, near, and no easier than where you are. After three of them you meet her. If you wander far, she moves to somewhere near you.
+- **It keeps out of the way.** Lines are under 100 characters. None starts in a fight or over a title. A line you had hardly read comes back later, twice at most.
+- **It notices you.** Falling, a first nest, a strange planet or the first flight each get one remark, once, and at least 45 seconds apart.
+- **It doesn't end the game.** Afterwards Rae waits by your ship on every planet, and each ruin adds to the number of people awake.
+
+What other games taught it: No Man's Sky leads you from planet to planet with one signal. Outer Wilds makes finding out the reward. Hades answers what you just did, including dying. Recordings in many games stop the action or repeat what you know, so these are three, short, and each tells you something new.
 
 ## Look
 

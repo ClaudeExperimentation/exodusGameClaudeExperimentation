@@ -6,7 +6,7 @@
 * { box-sizing: border-box; margin: 0; }
 html, body { height: 100%; overflow: hidden; background: #070c12; color: #dff4ff; font: 600 18px Rajdhani, system-ui, sans-serif; -webkit-user-select: none; user-select: none; touch-action: none; }
 #view, #view canvas, #marks { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-#marks, #stats, #corebox, #hint, #toast { pointer-events: none; }
+#marks, #stats, #corebox, #hint, #toast, #radio { pointer-events: none; }
 #stats { position: fixed; left: 28px; bottom: 26px; width: min(320px, 42vw); display: grid; gap: 6px; }
 .bar { height: 20px; background: #1b242e; border: 2px solid #8393a3; overflow: hidden; }
 .bar.thin { height: 8px; border-width: 1px; }
@@ -32,12 +32,16 @@ button:focus-visible, input:focus-visible { outline: 2px solid #fff; outline-off
 dl { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 20px; } dl div { display: flex; flex-direction: row-reverse; align-items: center; gap: 8px; } dt { letter-spacing: .1em; text-transform: uppercase; font-size: 15px; color: #a9c2d3; } dd { margin: 0; font: 700 12px Orbitron, sans-serif; letter-spacing: .06em; padding: 4px 9px; color: var(--c); background: rgba(var(--glow), .08); border: 1px solid rgba(var(--glow), .5); border-bottom-width: 2px; }
 #options { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 26px; color: #a9c2d3; } label { display: flex; align-items: center; gap: 9px; } input { width: 110px; accent-color: var(--c); } #fresh { background: none; font-size: 17px; text-decoration: underline; text-underline-offset: 4px; padding: 8px 0; }
 #tally { color: #a9c2d3; letter-spacing: .06em; }
-#tally:empty { display: none; }
-.play #menu, .title #stats, .title #corebox, .title #hint, .title #toast, .load #stats, .load #corebox, .rest #hint, .rest #toast { display: none; }
+#tally:empty, #story:empty { display: none; } #story { font-size: 20px; text-wrap: balance; } select { font: 600 17px Rajdhani, sans-serif; color: #dff4ff; background: #101a24; border: 1px solid rgba(var(--glow), .4); padding: 5px 8px; } select:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+/* A radio call. It sits where titles do, and the two never show together. */
+#radio { position: fixed; left: 50%; top: 11%; width: max-content; max-width: min(560px, 92vw); transform: translate(-50%, -12px); display: flex; align-items: center; gap: 14px; padding: 9px 20px 9px 9px; background: rgba(10, 17, 25, .8); border: 1px solid rgba(var(--glow), .35); opacity: 0; transition: opacity .25s, transform .25s; } #radio.on { opacity: 1; transform: translate(-50%, 0); }
+#radio i { flex: none; width: 62px; height: 62px; background: #0c1620 url(assets/rae.webp) center / cover; border: 1px solid rgba(var(--glow), .5); } #radio b { display: block; font: 700 12px/1.5 Orbitron, sans-serif; letter-spacing: .1em; color: #ffd24a; } #radio span { display: block; font-size: 20px; line-height: 1.25; color: #fff; text-wrap: pretty; }
+#radio[data-who=tape] b { color: var(--c); } #radio[data-who=tape] i { background: repeating-linear-gradient(90deg, var(--c) 0 3px, transparent 3px 8px) center / 40px 22px no-repeat #0c1620; }
+.play #menu, .title #stats, .title #corebox, .title #hint, .title #toast, .title #radio, .load #radio, .rest #radio, .load #stats, .load #corebox, .rest #hint, .rest #toast { display: none; }
 #touch { display: none; position: fixed; inset: 0; }
 @media (pointer: coarse) {
-  .play #touch { display: block; } dl { display: none; } #options label:last-of-type { display: none; } #touch button { position: absolute; width: 76px; height: 76px; border-radius: 50%; background: rgba(10, 17, 25, .55); font-size: 17px; border: 1px solid rgba(var(--glow), .7); color: var(--c); } #touch button:nth-of-type(1) { right: 26px; bottom: 74px; } #touch button:nth-of-type(2) { right: 112px; bottom: 34px; } #touch #use { right: 26px; bottom: 164px; } #touch #stop { right: 18px; top: 18px; width: 48px; height: 48px; }
-  #stick { display: none; position: absolute; width: 120px; height: 120px; margin: -60px; border-radius: 50%; border: 1px solid rgba(var(--glow), .6); pointer-events: none; } #stick i { position: absolute; left: 36px; top: 36px; width: 46px; height: 46px; border-radius: 50%; background: rgba(var(--glow), .5); } #stats { bottom: auto; top: 18px; left: 18px; } #corebox { bottom: auto; top: 22px; right: 84px; } #hint { font-size: 17px; }
+  .play #touch { display: block; } dl { display: none; } #options label:nth-of-type(2) { display: none; } #touch button { position: absolute; width: 76px; height: 76px; border-radius: 50%; background: rgba(10, 17, 25, .55); font-size: 17px; border: 1px solid rgba(var(--glow), .7); color: var(--c); } #touch button:nth-of-type(1) { right: 26px; bottom: 74px; } #touch button:nth-of-type(2) { right: 112px; bottom: 34px; } #touch #use { right: 26px; bottom: 164px; } #touch #stop { right: 18px; top: 18px; width: 48px; height: 48px; }
+  #stick { display: none; position: absolute; width: 120px; height: 120px; margin: -60px; border-radius: 50%; border: 1px solid rgba(var(--glow), .6); pointer-events: none; } #stick i { position: absolute; left: 36px; top: 36px; width: 46px; height: 46px; border-radius: 50%; background: rgba(var(--glow), .5); } #stats { bottom: auto; top: 18px; left: 18px; } #corebox { bottom: auto; top: 22px; right: 84px; } #hint { font-size: 17px; } #radio { top: 76px; max-width: min(430px, 88vw); gap: 10px; padding: 6px 12px 6px 6px; } #radio i { width: 46px; height: 46px; } #radio span { font-size: 17px; }
 }
 @media (max-height: 640px) { #panel { gap: 11px; padding: 16px 30px; } h1 { font-size: 40px; padding-bottom: 12px; } }
 @media (prefers-reduced-motion: reduce) { .low #hp { animation: none; } }
