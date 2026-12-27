@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>EXODUS</title>
-<meta name="description" content="Explore endless planets, search their ruins, fight squads of bots, and fly on.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='10' fill='%237fc05a'/><ellipse cx='16' cy='16' rx='15' ry='4' fill='none' stroke='%23ffb35c' stroke-width='2.5' transform='rotate(-20 16 16)'/></svg>">
+<meta name="description" content="Explore endless planets, search their ruins, fight machines and aliens, and fly on.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='10' fill='%23101820'/><ellipse cx='16' cy='16' rx='15' ry='4' fill='none' stroke='%2338d9ff' stroke-width='2.5' transform='rotate(-20 16 16)'/></svg>">
 <link rel="stylesheet" href="game.css">
 <script type="importmap">{ "imports": { "three": "../vendor/three/three.module.min.js", "three/addons/": "../vendor/three/addons/" } }</script>
 </head>
@@ -17,7 +17,7 @@
 <div id="corebox"><svg viewBox="0 0 20 28" aria-hidden="true"><path d="M10 1 19 14 10 27 1 14Z"/></svg><b id="cores">0</b><span>Cores</span></div>
 <div id="hint" hidden></div>
 <div id="toast" role="status" aria-live="polite"></div>
-<main id="menu">
+<main id="menu"><div id="panel">
   <h1>EXODUS</h1>
   <button id="go">Loading</button>
   <p id="tally"></p>
@@ -25,7 +25,7 @@
     <div><dt>Move</dt><dd>W A S D</dd></div><div><dt>Look, shoot</dt><dd>Mouse</dd></div><div><dt>Jump, jetpack</dt><dd>Space</dd></div><div><dt>Dash, boost</dt><dd>Shift</dd></div><div><dt>Fly, land</dt><dd>E</dd></div>
   </dl>
   <div id="options"><label>Sound <input id="volume" type="range" min="0" max="1" step="0.05"></label><label>Mouse <input id="speed" type="range" min="0.3" max="2.5" step="0.1"></label><button id="fresh">New universe</button></div>
-</main>
+</div></main>
 <script type="module" src="main.js"></script>
 </body>
 </html>

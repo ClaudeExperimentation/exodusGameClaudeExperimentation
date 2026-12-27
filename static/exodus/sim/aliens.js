@@ -14,7 +14,7 @@ const A = ["Gor", "Ulu", "Skri", "Mur", "Thra", "Ibi", "Oon", "Vel", "Kri", "Dra
 export function species(planet) {
   if (planet.life) return planet.life; if (!planet.living) return (planet.life = []); const r = new RNG(planet.seed ^ 0xa11e), out = [], plans = Object.keys(PLANS), colors = [planet.leaf[0], planet.leaf[1], planet.leaf[2], planet.accent, planet.ground[4]];
   for (let k = 0; k < 4; k++) { const calm = k === 0, plan = calm ? r.pick(["beast", "strider", "crawler", "floater"]) : plans[r.weighted(plans.map((p) => (out.some((s) => s.plan === p) ? 0.25 : 1)))], skin = r.pick(colors), belly = r.pick(colors.filter((c) => c !== skin)); const arms = plan === "floater" || plan === "slug" ? ["spit", "lob", "quills"] : k === 1 ? ["bite", "charge"] : ["bite", "charge", "spit", "quills", "lob"];
-    out.push({ seed: r.int(1e9), plan, calm, name: r.pick(A) + r.pick(B), weapon: r.pick(arms), other: r.pick(["spit", "quills", "lob"]), size: calm ? r.range(0.7, 1.7) : r.range(0.8, 1.25), skin, belly, neck: r.range(0, 1) ** 1.6, eyes: 1 + r.int(5), horn: r.int(5), back: r.int(5), tail: r.range(0.3, 1), spots: r.next() < 0.5, fat: r.range(0.8, 1.2) }); }
+    out.push({ seed: r.int(1e9), plan, calm, name: r.pick(A) + r.pick(B), weapon: r.pick(arms), other: r.pick(["spit", "quills", "lob"]), size: calm ? r.range(0.7, 1.7) : r.range(0.8, 1.25), skin, belly, glow: planet.accent, neck: r.range(0, 1) ** 1.6, eyes: 1 + r.int(5), horn: r.int(5), back: r.int(5), tail: r.range(0.3, 1), spots: r.next() < 0.5, fat: r.range(0.8, 1.2) }); }
   return (planet.life = out);
 }
 export function makeAlien(sp, seed, level = 0, { queen = false } = {}) {

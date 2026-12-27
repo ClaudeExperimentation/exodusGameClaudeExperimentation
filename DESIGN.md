@@ -27,7 +27,7 @@ The ship keeps its momentum. Air stops a sideways slide quickly, and space hardl
 - **Plants** (`sim/flora.js`): every candidate has a random rank and the room it needs. It grows only if nothing of higher rank is too close. The answer doesn't depend on the order in which places are visited.
 - **Ruins** (`sim/place.js`): pieces are tested against each other as they are placed, and one that would cut into another is left out.
 - **Bodies:** bots, animals and you are pushed apart every step, and off walls, trunks, rocks and the ship.
-- **Feet:** legs are solved with two bones and a knee. A foot stays where it was planted until the body has moved on, then steps to the real ground.
+- **Feet:** aliens' legs are solved with two bones and a knee. A foot stays where it was planted until the body has moved on, then steps to the real ground. Bots walk at the pace they move and lean with the slope.
 - **Camera:** it moves in when a wall, a hill or leaves come between.
 
 The tests check each of the first three.
@@ -38,7 +38,14 @@ A planet's species follow from its seed (`sim/aliens.js`): a body plan, proporti
 
 ## Look
 
-Flat facets, few colours, clear light. Each kind of planet has a hand-picked palette, shifted slightly per planet. Distant ground fades into the exact colour of the sky behind it, because both come from one function (`render/light.js`). The sun is nudged so that it is never below the horizon where you stand. Corners and the ground under things are darkened from the depth picture alone (ambient occlusion). If frames run late, the picture is drawn with fewer pixels.
+It should feel like the original game's station, out of doors: near-black skies, glossy dark metal, white wall panels, and red and blue light from opposite sides.
+
+- **Models** (`render/kit.js`): the yellow robot, the machines and the station parts are the original's. Ruins are assembled from its wall panels, pipe columns, floor plates, crates and consoles, stretched to fit the solid shapes the fight uses.
+- **Machines** (`render/bots.js`): four bodies, repainted by seed. The amber parts of the original textures take the colour of the bot's kind of mind. A beaten one breaks into its real parts.
+- **Light** (`render/stage.js`): a pale sun with shadows, a strong colour from the other side, and the four nearest ruin lamps. Shiny things reflect a small dark hangar with a red strip and a blue strip.
+- **Surfaces**: photographed rock, sand and snow, read from three sides so there are no seams. Flat ground can be wet and catches the lamps.
+
+Each kind of planet has a hand-picked palette, shifted slightly per planet. Distant ground fades into the exact colour of the sky behind it, because both come from one function (`render/light.js`). The sun is nudged so that it is never below the horizon where you stand. Corners and the ground under things are darkened from the depth picture alone (ambient occlusion). If frames run late, the picture is drawn with fewer pixels.
 
 ## Fighting
 

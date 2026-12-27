@@ -9,7 +9,6 @@
 /static/*.js
 /static/*.css
 /static/main.html
-# The game draws everything but the astronaut itself.
+# The new game has its own packed copies in static/exodus/assets.
 /static/assets/environments
-/static/assets/characters/*
-!/static/assets/characters/Astronaut_RaeTheRedPanda.gltf
+/static/assets/characters
