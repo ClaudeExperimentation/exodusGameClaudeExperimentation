@@ -2,6 +2,8 @@
 
 Explore endless planets, search their ruins and nests, fight bots and aliens, and fly on.
 
+**[Play it in your browser](https://exodus-game-nu.vercel.app)**. There is nothing to install.
+
 You land on a planet. Beams of light mark its ruins and nests. Each is guarded, and holds a power core that improves your gear and fuels the ship. Take off, point at any planet in the sky, and go. There is no loading, no menu and no end.
 
 You wake up remembering nothing, and someone called Rae is calling on the radio. Take cores, follow her gold mark from planet to planet, and find out what happened. You can wander off whenever you like, and the story waits. It can be text only, or off, from the pause menu.
